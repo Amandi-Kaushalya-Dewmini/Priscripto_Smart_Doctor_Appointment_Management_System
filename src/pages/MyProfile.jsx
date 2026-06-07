@@ -161,6 +161,12 @@ const handleCancel = () => {
   setIsEdit(false);
 };
 
+const handleImageChange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  setImage(URL.createObjectURL(file));
+};
+
 if (loading) {
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center">
@@ -190,153 +196,169 @@ if (loading) {
         <h1 className="text-4xl md:text-5xl font-bold text-blue-600">My Profile</h1>
       </motion.div>
 
-      <motion.div initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }}
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        whileInView={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 120, damping: 12 }}
-        className="max-w-5xl mx-auto bg-white shadow-xl rounded-3xl p-8">
-</motion.div>
-
-            {/*image top*/}
-    const handleImageChange = (e) => {
-    const file = e.target.files[0];
-
-    if (!file) return;
-
-    const imageUrl = URL.createObjectURL(file);
-    setImage(imageUrl);
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="relative"
-    >
-      <img
-        src={image}
-        alt="Profile"
-        className="w-48 h-48 rounded-full object-cover shadow-lg border-4 border-blue-100"
-      />
-
-      <label className="absolute bottom-2 right-2 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700">
-        ✎
-        <input
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={handleImageChange}
-        />
-      </label>
-    </motion.div>
-  );
-
-
-
+        className="max-w-5xl mx-auto bg-white shadow-xl rounded-3xl p-8"
+      >
+        <div className="flex flex-col lg:flex-row items-center gap-8">
+          <div className="relative">
+            <img
+              src={image}
+              alt="Profile"
+              className="w-48 h-48 rounded-full object-cover shadow-lg border-4 border-blue-100"
+            />
+            <label className="absolute bottom-2 right-2 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700">
+              ✎
+              <input type="file" accept="image/*" hidden onChange={handleImageChange} />
+            </label>
+          </div>
 
           <div className="flex-1 w-full">
             {isEdit ? (
-              <input type="text" value={userData.name}
+              <input
+                type="text"
+                value={userData.name}
                 onChange={(e) => setUserData({ ...userData, name: e.target.value })}
-                className="border border-gray-300 rounded-lg px-4 py-2 w-full text-3xl font-bold outline-none focus:border-blue-500" />
+                className="border border-gray-300 rounded-lg px-4 py-2 w-full text-3xl font-bold outline-none focus:border-blue-500"
+              />
             ) : (
               <h2 className="text-3xl font-bold text-gray-800">{userData.name}</h2>
             )}
             <p className="text-gray-500 mt-2">Manage your personal information and healthcare details.</p>
 
-            <div className="mt-6 flex gap-4">
+            <div className="mt-6 flex gap-4 flex-wrap">
               {isEdit ? (
                 <>
-                  <button onClick={handleSave} disabled={saving}
-                    className="bg-green-600 text-white px-6 py-2 rounded-xl hover:bg-green-700 duration-300 disabled:opacity-60">
+                  <button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="bg-green-600 text-white px-6 py-2 rounded-xl hover:bg-green-700 duration-300 disabled:opacity-60"
+                  >
                     {saving ? "Saving..." : "Save"}
                   </button>
-                  <button onClick={handleCancel}
-                    className="bg-gray-200 text-gray-700 px-6 py-2 rounded-xl hover:bg-gray-300 duration-300">
+                  <button
+                    onClick={handleCancel}
+                    className="bg-gray-200 text-gray-700 px-6 py-2 rounded-xl hover:bg-gray-300 duration-300"
+                  >
                     Cancel
                   </button>
                 </>
               ) : (
-                <button onClick={() => setIsEdit(true)}
-                  className="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700 duration-300">
+                <button
+                  onClick={() => setIsEdit(true)}
+                  className="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700 duration-300"
+                >
                   Edit Profile
                 </button>
               )}
             </div>
           </div>
         </div>
-  );
 
-        {/* Personal Information */}
         <Section title="Personal Information">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
-              { label: "Email Address",  key: "email",    type: "email" },
-              { label: "Phone Number",   key: "phone",    type: "text"  },
-              { label: "Address Line 1", key: "address1", type: "text"  },
-              { label: "Address Line 2", key: "address2", type: "text"  },
+              { label: "Email Address", key: "email", type: "email" },
+              { label: "Phone Number", key: "phone", type: "text" },
+              { label: "Address Line 1", key: "address1", type: "text" },
+              { label: "Address Line 2", key: "address2", type: "text" },
             ].map(({ label, key, type }) => (
-              <Field key={key} label={label} value={userData[key]} isEdit={isEdit} type={type}
-                onChange={(v) => setUserData({ ...userData, [key]: v })} />
+              <Field
+                key={key}
+                label={label}
+                value={userData[key]}
+                isEdit={isEdit}
+                type={type}
+                onChange={(value) => setUserData({ ...userData, [key]: value })}
+              />
             ))}
           </div>
         </Section>
 
-        {/* Basic Information */}
         <Section title="Basic Information">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Field label="Date of Birth" value={userData.dob} isEdit={isEdit} type="date"
-              onChange={(v) => setUserData({ ...userData, dob: v })} />
+            <Field
+              label="Date of Birth"
+              value={userData.dob}
+              isEdit={isEdit}
+              type="date"
+              onChange={(value) => setUserData({ ...userData, dob: value })}
+            />
 
             <div>
               <p className="text-gray-500 mb-1">Gender</p>
               {isEdit ? (
-                <select value={userData.gender}
+                <select
+                  value={userData.gender}
                   onChange={(e) => setUserData({ ...userData, gender: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500">
-                  <option>Male</option><option>Female</option><option>Other</option>
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500"
+                >
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Other</option>
                 </select>
-              ) : <p className="font-medium text-gray-800">{userData.gender}</p>}
+              ) : (
+                <p className="font-medium text-gray-800">{userData.gender}</p>
+              )}
             </div>
 
             {[
               { label: "Blood Group", key: "blood_group" },
-              { label: "Height",      key: "height" },
-              { label: "Weight",      key: "weight" },
+              { label: "Height", key: "height" },
+              { label: "Weight", key: "weight" },
             ].map(({ label, key }) => (
-              <Field key={key} label={label} value={userData[key]} isEdit={isEdit}
-                onChange={(v) => setUserData({ ...userData, [key]: v })} />
+              <Field
+                key={key}
+                label={label}
+                value={userData[key]}
+                isEdit={isEdit}
+                onChange={(value) => setUserData({ ...userData, [key]: value })}
+              />
             ))}
           </div>
         </Section>
 
-
-      {/* Clinical Details */}
-      <div className="max-w-5xl mx-auto mt-8 bg-white shadow-xl rounded-3xl p-8">
         <Section title="Clinical Details">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[
-              { label: "Allergies",          key: "allergies",   placeholder: "No allergies" },
-              { label: "Chronic Diseases",   key: "diseases",    placeholder: "Diabetes, Asthma..." },
-              { label: "Current Medications",key: "medications", placeholder: "Enter medications" },
-              { label: "Emergency Contact",  key: "emergency",   placeholder: "+94 77 123 4567" },
+              { label: "Allergies", key: "allergies", placeholder: "No allergies" },
+              { label: "Chronic Diseases", key: "diseases", placeholder: "Diabetes, Asthma..." },
+              { label: "Current Medications", key: "medications", placeholder: "Enter medications" },
+              { label: "Emergency Contact", key: "emergency", placeholder: "+94 77 123 4567" },
             ].map(({ label, key, placeholder }) => (
-              <Field key={key} label={label} value={userData[key]} isEdit={isEdit}
-                placeholder={placeholder} onChange={(v) => setUserData({ ...userData, [key]: v })} />
+              <Field
+                key={key}
+                label={label}
+                value={userData[key]}
+                isEdit={isEdit}
+                placeholder={placeholder}
+                onChange={(value) => setUserData({ ...userData, [key]: value })}
+              />
             ))}
 
             <div className="md:col-span-2">
               <p className="text-gray-500 mb-1">Medical History</p>
               {isEdit ? (
-                <textarea rows="4" value={userData.history} placeholder="Enter medical history"
+                <textarea
+                  rows="4"
+                  value={userData.history}
+                  placeholder="Enter medical history"
                   onChange={(e) => setUserData({ ...userData, history: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500 resize-none" />
-              ) : <p className="font-medium text-gray-800">{userData.history || "No medical history available"}</p>}
+                  className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500 resize-none"
+                />
+              ) : (
+                <p className="font-medium text-gray-800">{userData.history || "No medical history available"}</p>
+              )}
             </div>
           </div>
         </Section>
-      </div>
+      </motion.div>
+    </div>
+  );
+};
 
-
-// ── Helper components ─────────────────────────────────────────────
 const Section = ({ title, children }) => (
   <div className="mt-12">
     <h2 className="text-2xl font-semibold text-gray-800 mb-6 border-b pb-3">{title}</h2>
@@ -348,15 +370,17 @@ const Field = ({ label, value, isEdit, type = "text", placeholder, onChange }) =
   <div>
     <p className="text-gray-500 mb-1">{label}</p>
     {isEdit ? (
-      <input type={type} value={value} placeholder={placeholder}
+      <input
+        type={type}
+        value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500" />
+        className="w-full border border-gray-300 rounded-lg px-4 py-2 outline-none focus:border-blue-500"
+      />
     ) : (
       <p className="font-medium text-gray-800">{value || placeholder || "—"}</p>
     )}
   </div>
-
 );
-};
 
 export default MyProfile;
