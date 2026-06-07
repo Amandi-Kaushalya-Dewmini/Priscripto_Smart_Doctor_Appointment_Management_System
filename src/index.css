@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+img {
+    image-rendering: auto ;
+    backface-visibility: hidden;
+    transform: translateZ();
+
+}
+.bg-primary{
+    background: #3f2af9;
+}

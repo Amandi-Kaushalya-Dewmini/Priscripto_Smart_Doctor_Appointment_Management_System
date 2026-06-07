@@ -1,0 +1,216 @@
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+
+function Payment() {
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  const handlePayment = (e) => {
+    e.preventDefault();
+
+    if (paymentMethod === "") {
+      alert("Please select a payment method");
+      return;
+    }
+
+    setSuccess(true);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4 py-10">
+
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl p-8"
+      >
+
+        {/* Heading */}
+        <h1 className="text-4xl font-bold text-center text-blue-600 mb-3">
+          Appointment Payment
+        </h1>
+
+        <p className="text-center text-gray-500 mb-8">
+          Complete your appointment booking securely
+        </p>
+
+        {!success ? (
+          <form onSubmit={handlePayment}>
+
+            {/* Appointment Summary */}
+            <div className="bg-gray-100 p-5 rounded-2xl mb-8">
+
+              <h2 className="text-2xl font-bold mb-4 text-gray-800">
+                Appointment Details
+              </h2>
+
+              <div className="space-y-2 text-gray-600">
+                <p>
+                  <span className="font-semibold">
+                    Doctor:
+                  </span>{" "}
+                  Dr. Sithija Himantha
+                </p>
+
+                <p>
+                  <span className="font-semibold">
+                    Branch:
+                  </span>{" "}
+                  Negombo Branch
+                </p>
+
+                <p>
+                  <span className="font-semibold">
+                    Date:
+                  </span>{" "}
+                  2026-05-28
+                </p>
+
+                <p>
+                  <span className="font-semibold">
+                    Time:
+                  </span>{" "}
+                  9.00 AM
+                </p>
+
+                <p className="text-xl font-bold text-blue-600 mt-4">
+                  Rs. 2500
+                </p>
+              </div>
+            </div>
+
+            {/* Payment Methods */}
+            <div className="mb-8">
+
+              <h2 className="text-2xl font-bold text-gray-800 mb-5">
+                Select Payment Method
+              </h2>
+
+              <div className="space-y-4">
+
+                {/* Cash */}
+                <label className="flex items-center gap-4 border p-4 rounded-2xl cursor-pointer hover:border-blue-500">
+
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="Cash"
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value)
+                    }
+                  />
+
+                  <div>
+                    <h3 className="font-bold text-lg">
+                      Cash Payment
+                    </h3>
+
+                    <p className="text-gray-500">
+                      Pay physically at hospital
+                    </p>
+                  </div>
+                </label>
+
+                {/* Card */}
+                <label className="flex items-center gap-4 border p-4 rounded-2xl cursor-pointer hover:border-blue-500">
+
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="Card"
+                    onChange={(e) =>
+                      setPaymentMethod(e.target.value)
+                    }
+                  />
+
+                  <div>
+                    <h3 className="font-bold text-lg">
+                      Card Payment
+                    </h3>
+
+                    <p className="text-gray-500">
+                      Visa / MasterCard accepted
+                    </p>
+                  </div>
+                </label>
+
+              </div>
+            </div>
+
+            {/* Card Inputs */}
+            {paymentMethod === "Card" && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="space-y-4 mb-8"
+              >
+
+                <input
+                  type="text"
+                  placeholder="Card Holder Name"
+                  className="w-full border p-3 rounded-xl"
+                />
+
+                <input
+                  type="text"
+                  placeholder="Card Number"
+                  className="w-full border p-3 rounded-xl"
+                />
+
+                <div className="grid grid-cols-2 gap-4">
+
+                  <input
+                    type="text"
+                    placeholder="MM/YY"
+                    className="border p-3 rounded-xl"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="CVV"
+                    className="border p-3 rounded-xl"
+                  />
+
+                </div>
+              </motion.div>
+            )}
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl hover:bg-blue-700 transition text-lg font-semibold"
+            >
+              Confirm Payment
+            </button>
+
+          </form>
+        ) : (
+
+          /* Success Message */
+          <motion.div
+            initial={{ scale: 0.8 }}
+            animate={{ scale: 1 }}
+            className="text-center py-10"
+          >
+
+            <div className="text-6xl mb-4">
+              ✅
+            </div>
+
+            <h2 className="text-3xl font-bold text-green-600">
+              Payment Successful
+            </h2>
+
+            <p className="text-gray-600 mt-4">
+              Your appointment has been booked successfully.
+            </p>
+
+          </motion.div>
+        )}
+
+      </motion.div>
+    </div>
+  );
+}
+
+export default Payment;
