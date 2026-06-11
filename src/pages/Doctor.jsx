@@ -1,77 +1,60 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. Sithija Himantha",
-    specialty: "Cardiologist",
-    image: "/src/assets/doc10.png",
-  },
-  {
-    id: 2,
-    name: "Dr. Amaya Perera",
-    specialty: "Dermatologist",
-    image: "/src/assets/doc11.png",
-  },
-  {
-    id: 3,
-    name: "Dr. Iruka Kumara",
-    specialty: "Neurologist",
-    image: "/src/assets/doc12.png",
-  },
-  {
-    id: 4,
-    name: "Dr. Ishani Silva",
-    specialty: "Pediatrician",
-    image: "/src/assets/doc13.png",
-  },
-  {
-    id: 5,
-    name: "Dr. Sithija Himantha",
-    specialty: "Cardiologist",
-    image: "/src/assets/doc10.png",
-  },
-  {
-    id: 6,
-    name: "Dr. Amaya Perera",
-    specialty: "Dermatologist",
-    image: "/src/assets/doc11.png",
-  },
-  {
-    id: 7,
-    name: "Dr. Iruka Kumara",
-    specialty: "Neurologist",
-    image: "/src/assets/doc12.png",
-  },
-  {
-    id: 8,
-    name: "Dr. Ishani Silva",
-    specialty: "Pediatrician",
-    image: "/src/assets/doc13.png",
-  },
-];
-
-const specialties = [
-  "All",
-  "Cardiologist",
-  "Dermatologist",
-  "Neurologist",
-  "Pediatrician",
-];
+import { Link, useParams } from "react-router-dom";
+import { formatDoctorName } from "../lib/formatters";
+import { supabase } from "../lib/supabase";
 
 const Doctor = () => {
-
+  const { speciality } = useParams();
   const [selectedSpecialty, setSelectedSpecialty] = useState("All");
+  const [doctors, setDoctors] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Filter doctors
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("doctors")
+          .select("id, full_name, specialization, profile_image")
+          .order("join_date", { ascending: false });
+
+        if (error) throw error;
+        setDoctors(data || []);
+      } catch (err) {
+        console.error("Failed to load doctors:", err);
+        setError(err?.message || "Unable to load doctors.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
+  useEffect(() => {
+    if (speciality) {
+      setSelectedSpecialty(decodeURIComponent(speciality));
+    } else {
+      setSelectedSpecialty("All");
+    }
+  }, [speciality]);
+
+  const specialties = [
+    "All",
+    ...Array.from(new Set(doctors.map((doctor) => doctor.specialization || "Other"))),
+  ];
+
   const filteredDoctors =
     selectedSpecialty === "All"
       ? doctors
       : doctors.filter(
-          (doctor) => doctor.specialty === selectedSpecialty
+          (doctor) => doctor.specialization === selectedSpecialty
         );
+
+  const getDoctorImage = (doctor) => {
+    return doctor.profile_image || "/src/assets/doc10.png";
+  };
 
   return (
   <div className="w-full min-h-screen flex bg-gray-100">
@@ -122,34 +105,39 @@ const Doctor = () => {
       </motion.div>
 
       {/* Doctor Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-10">
+      {loading ? (
+        <p className="text-center mt-10 text-gray-600">Loading doctors...</p>
+      ) : error ? (
+        <p className="text-center mt-10 text-red-600">{error}</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-10">
 
-        {filteredDoctors.map((doctor, index) => (
-          <motion.div
-            key={doctor.id}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.5,
-              delay: index * 0.1,
-            }}
-            className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300"
-          >
+          {filteredDoctors.map((doctor, index) => (
+            <motion.div
+              key={doctor.id}
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.5,
+                delay: index * 0.1,
+              }}
+              className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300"
+            >
 
             <img
-              src={doctor.image}
-              alt={doctor.name}
+              src={getDoctorImage(doctor)}
+              alt={formatDoctorName(doctor.full_name)}
               className="w-full h-64 object-cover"
             />
 
             <div className="p-5 text-center">
 
               <h2 className="text-xl font-bold text-gray-800">
-                {doctor.name}
+                {formatDoctorName(doctor.full_name)}
               </h2>
 
               <p className="text-blue-600 mt-2 font-medium">
-                {doctor.specialty}
+                {doctor.specialization}
               </p>
 
               <Link to={`/MyAppointment/${doctor.id}`}>
@@ -157,13 +145,8 @@ const Doctor = () => {
                   Book Appointment
                 </button>
               </Link>
-              <Link to ={'/DoctorProfile'}>
-              <button className="mt-5 bg-green-600 text-white px-5 py-2 rounded-lg hover:bg-green-700 transition duration-300">
-                  View Profile
-                </button>
-              </Link>
-              <Link to ={'/DoctorCalendarUI'}>
-              <button className="mt-5 bg-yellow-600 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 transition duration-300">
+              <Link to={'/DoctorCalendarUI'}>
+                <button className="mt-5 bg-yellow-600 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 transition duration-300">
                   View Calendar
                 </button>
               </Link>
@@ -172,7 +155,8 @@ const Doctor = () => {
           </motion.div>
         ))}
 
-      </div>
+        </div>
+      )}
     </div>
   </div>
 );

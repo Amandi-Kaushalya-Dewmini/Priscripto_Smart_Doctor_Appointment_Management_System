@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -7,47 +7,85 @@ import {
   CalendarDays,
   Users,
 } from "lucide-react";
+import { formatDoctorName } from "../lib/formatters";
+import { supabase } from "../lib/supabase";
+import {
+  getAppointmentCountsByDate,
+  createAppointmentBooking,
+} from "../lib/api";
 
-const appointments = {
-  "2026-05-26": {
-    doctor: "Dr. Sithija Himantha",
-    time: "9:00 AM - 2:00 PM",
-    fee: 2500,
+// ─── helpers ────────────────────────────────────────────────────────────────
+
+/**
+ * Converts a Supabase doctor_schedules row into the shape the calendar UI
+ * already expects so that zero render-layer changes are required.
+ *
+ * branchName is passed in separately because doctor_schedules may not have
+ * a FK constraint to branches, so we fetch the branch name independently.
+ *
+ * Source table assumed shape:
+ *   doctor_schedules { id, doctor_id, branch_id, day_of_week, start_time,
+ *                      end_time, fee, max_patients, is_holiday }
+ *   doctors          { full_name }   ← joined via doctors FK
+ */
+const rowToAppointmentEntry = (row, branchName = "") => {
+  if (row.is_holiday) {
+    return {
+      doctor: row.doctors?.full_name ?? "",
+      branch: branchName,
+      holiday: true,
+    };
+  }
+
+  // Format "HH:MM:SS" → "H:MM AM/PM"
+  const fmt = (t) => {
+    if (!t) return "";
+    const [h, m] = t.split(":");
+    const hour = parseInt(h, 10);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const h12 = hour % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+  };
+
+  return {
+    doctor: row.doctors?.full_name ?? "",
+    branch: branchName,
+    time: `${fmt(row.start_time)} - ${fmt(row.end_time)}`,
+    fee: row.fee ?? 0,
     holiday: false,
-    maxPatients: 20,
-    bookedPatients: 15,
-  },
-
-  "2026-05-27": {
-    doctor: "Dr. Sithija Himantha",
-    time: "10:00 AM - 4:00 PM",
-    fee: 3000,
-    holiday: false,
-    maxPatients: 10,
-    bookedPatients: 10,
-  },
-
-  "2026-05-28": {
-    doctor: "Dr. Sithija Himantha",
-    holiday: true,
-  },
-
-  "2026-05-30": {
-    doctor: "Dr. Sithija Himantha",
-    time: "8:00 AM - 1:00 PM",
-    fee: 2200,
-    holiday: false,
-    maxPatients: 15,
-    bookedPatients: 5,
-  },
+    maxPatients: row.max_patients ?? 0,
+    bookedPatients: 0,
+  };
 };
+ 
+// ─── component ──────────────────────────────────────────────────────────────
 
-const DoctorCalendarUI = () => {
-  const [currentDate, setCurrentDate] = useState(
-    new Date(2026, 4)
-  );
+/**
+ * DoctorCalendarUI
+ *
+ * Props
+ * ─────
+ * doctorId  {number}  – which doctor to show (defaults to 1 so existing
+ *                        usage without props still works)
+ * branchId  {number}  – which branch to show (defaults to 1)
+ *
+ * Both props are optional for backwards-compatibility.  Pass them in to make
+ * the component multi-doctor/multi-branch aware.
+ */
+const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
+  const [currentDate, setCurrentDate] = useState(new Date());
 
   const [selectedDate, setSelectedDate] = useState(null);
+
+  // Replaces the static `appointments` constant – keyed by "YYYY-MM-DD"
+  const [appointments, setAppointments] = useState({});
+  const [schedulesLoading, setSchedulesLoading] = useState(false);
+  const [schedulesError, setSchedulesError] = useState(null);
+
+  // Live booking counts from the appointments table (same as before)
+  const [backendCounts, setBackendCounts] = useState({});
+  const [booking, setBooking] = useState(false);
+  const [bookError, setBookError] = useState(null);
 
   const month = currentDate.getMonth();
   const year = currentDate.getFullYear();
@@ -124,6 +162,168 @@ const DoctorCalendarUI = () => {
     ? appointments[selectedDate]
     : null;
 
+  const selectedBackendBooked = selectedDate
+    ? backendCounts[selectedDate] || 0
+    : 0;
+
+  const selectedBookedPatients = selectedData
+    ? (selectedData.bookedPatients || 0) + selectedBackendBooked
+    : 0;
+
+  const selectedRemaining = selectedData
+    ? selectedData.maxPatients - selectedBookedPatients
+    : 0;
+
+  const canBookSelected = selectedData && !selectedData.holiday && selectedRemaining > 0;
+
+  const getBookedCount = (data, dateKey) => {
+    if (!data) return 0
+    return (data.bookedPatients || 0) + (backendCounts[dateKey] || 0)
+  }
+
+  // ── 1. Fetch doctor schedules from Supabase for the current month ──────────
+  const loadSchedules = useCallback(async () => {
+    setSchedulesLoading(true);
+    setSchedulesError(null);
+    setAppointments({});
+    setSelectedDate(null);
+
+    const startDate = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+    const endDate   = new Date(year, month + 1, 1)
+      .toISOString()
+      .slice(0, 10); // "YYYY-MM-DD", first day of next month (exclusive)
+
+    try {
+      // ── A. Fetch schedules + doctor name (doctors FK exists) ──────────────
+ const { data, error } = await supabase
+  .from("doctor_schedules")
+  .select("*")
+  .eq("doctor_id", doctorId)
+ // .eq("day_of_week", day_of_week);
+
+      if (schedErr) throw schedErr;
+
+      // ── B. Fetch the branch name independently (no FK join needed) ────────
+      // We already know branchId from the prop, so one lightweight lookup is
+      // enough for the whole month instead of joining on every row.
+      let branchName = "";
+      const { data: branchRow, error: branchErr } = await supabase
+        .from("branches")
+        .select("name")
+        .eq("id", branchId)
+        .single();
+
+      if (!branchErr && branchRow) {
+        branchName = branchRow.name ?? "";
+      }
+
+      // ── C. Build the keyed map the render layer already expects ───────────
+      const map = {};
+      (rows ?? []).forEach((row) => {
+        map[row.day_of_week] = rowToAppointmentEntry(row, branchName);
+      });
+      setAppointments(map);
+    } catch (err) {
+      console.error("Failed to load doctor schedules:", err);
+      setSchedulesError(err.message ?? "Could not load schedule.");
+    } finally {
+      setSchedulesLoading(false);
+    }
+  }, [doctorId, branchId, month, year]);
+
+  // ── 2. Fetch live appointment (booking) counts for the same window ─────────
+  //
+  // Reuses the existing `getAppointmentCountsByDate` helper unchanged.
+  const loadAppointmentCounts = useCallback(async () => {
+    const startDate = `${year}-${String(month + 1).padStart(2, "0")}-01`;
+    const nextMonthDate = new Date(year, month + 1, 1);
+    const endDate = `${nextMonthDate.getFullYear()}-${String(
+      nextMonthDate.getMonth() + 1
+    ).padStart(2, "0")}-01`;
+
+    try {
+      const counts = await getAppointmentCountsByDate(
+        startDate,
+        endDate,
+        doctorId,
+        branchId
+      );
+      setBackendCounts(counts);
+    } catch (error) {
+      console.error("Failed to load appointment counts:", error);
+      setBackendCounts({});
+    }
+  }, [doctorId, branchId, month, year]);
+
+  // ── 3. Run both fetches whenever month, year, doctor, or branch changes ────
+  useEffect(() => {
+    loadSchedules();
+    loadAppointmentCounts();
+  }, [loadSchedules, loadAppointmentCounts]);
+
+  // ── 4. Real-time subscription – refresh counts when any appointment row
+  //       for this doctor is inserted / updated / deleted ────────────────────
+  useEffect(() => {
+    const channel = supabase
+      .channel(`appointments-doctor-${doctorId}-branch-${branchId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*", // INSERT, UPDATE, DELETE
+          schema: "public",
+          table: "appointments",
+          filter: `doctor_id=eq.${doctorId}`,
+        },
+        () => {
+          // Re-fetch counts so the calendar tiles stay accurate in real-time
+          loadAppointmentCounts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [doctorId, branchId, loadAppointmentCounts]);
+
+  const handleBookAppointment = async () => {
+    if (!selectedDate || !selectedData || selectedRemaining <= 0) return
+
+    setBookError(null)
+    setBooking(true)
+
+    try {
+      const { data, error } = await supabase.auth.getUser()
+      if (error || !data?.user) {
+        throw new Error("Please log in to book an appointment.")
+      }
+
+      await createAppointmentBooking({
+        appointment_date: selectedDate,
+        doctor_id: doctorId,
+        branch_id: branchId,
+        patient_id: data.user.id,
+        reason: "Booked from calendar view",
+        status: "booked",
+      })
+
+      // Optimistically update the local count so the UI reflects the change
+      // immediately; the real-time subscription will also fire and reconcile.
+      setBackendCounts((prev) => ({
+        ...prev,
+        [selectedDate]: (prev[selectedDate] || 0) + 1,
+      }))
+
+      alert("Appointment booked successfully.")
+    } catch (error) {
+      console.error(error)
+      setBookError(error.message || "Booking failed. Please try again.")
+      alert(error.message || "Booking failed. Please try again.")
+    } finally {
+      setBooking(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-100 via-white to-cyan-100 p-6">
       {/* Heading */}
@@ -174,8 +374,23 @@ const DoctorCalendarUI = () => {
             ))}
           </div>
 
+          {/* Loading / error state – shown inside the calendar card only.
+              The overlay sits above the day grid but does NOT alter any
+              existing className, layout, or spacing. */}
+          {schedulesLoading && (
+            <div className="flex justify-center items-center py-16 text-blue-700 font-semibold text-lg animate-pulse">
+              Loading schedule…
+            </div>
+          )}
+
+          {!schedulesLoading && schedulesError && (
+            <div className="text-center py-10 text-red-600 font-semibold">
+              {schedulesError}
+            </div>
+          )}
+
           {/* Calendar Days */}
-          <div className="grid grid-cols-7 gap-4">
+          <div className={`grid grid-cols-7 gap-4 ${schedulesLoading ? "opacity-30 pointer-events-none" : ""}`}>
             {calendarDays.map((day, index) => {
               if (!day) {
                 return <div key={index}></div>;
@@ -186,8 +401,7 @@ const DoctorCalendarUI = () => {
               const data = appointments[dateKey];
 
               const remaining = data
-                ? data.maxPatients -
-                  data.bookedPatients
+                ? data.maxPatients - getBookedCount(data, dateKey)
                 : 0;
 
               return (
@@ -239,7 +453,7 @@ const DoctorCalendarUI = () => {
                       </p>
 
                       <p className="text-xs text-gray-600">
-                        {data.bookedPatients}/
+                        {getBookedCount(data, dateKey)}/
                         {data.maxPatients} Booked
                       </p>
                     </div>
@@ -283,7 +497,7 @@ const DoctorCalendarUI = () => {
               {/* Doctor Card */}
               <div className="bg-blue-50 rounded-2xl p-5 border border-blue-100">
                 <h2 className="text-2xl font-bold text-gray-800 mb-5">
-                  {selectedData.doctor}
+                  {formatDoctorName(selectedData.doctor)}
                 </h2>
 
                 {selectedData.holiday ? (
@@ -300,7 +514,7 @@ const DoctorCalendarUI = () => {
                         </h3>
 
                         <p className="font-semibold text-lg">
-                            Colombo
+                            {selectedData.branch || "—"}
                         </p>
                     </div>
                     {/* Time */}
@@ -343,13 +557,8 @@ const DoctorCalendarUI = () => {
                         </p>
 
                         <p className="font-semibold">
-                          {
-                            selectedData.bookedPatients
-                          }
-                          /
-                          {
-                            selectedData.maxPatients
-                          }{" "}
+                          {selectedBookedPatients}/
+                          {selectedData.maxPatients}{" "}
                           Patients Booked
                         </p>
 
@@ -357,14 +566,14 @@ const DoctorCalendarUI = () => {
                         <div className="w-full h-3 bg-gray-200 rounded-full mt-2 overflow-hidden">
                           <div
                             className={`h-full ${
-                              selectedData.bookedPatients ===
+                              selectedBookedPatients ===
                               selectedData.maxPatients
                                 ? "bg-red-500"
                                 : "bg-green-500"
                             }`}
                             style={{
                               width: `${
-                                (selectedData.bookedPatients /
+                                (selectedBookedPatients /
                                   selectedData.maxPatients) *
                                 100
                               }%`,
@@ -377,15 +586,14 @@ const DoctorCalendarUI = () => {
                     {/* Remaining Slots */}
                     <div className="mb-8">
                       {selectedData.maxPatients -
-                        selectedData.bookedPatients <=
+                        selectedBookedPatients <=
                       0 ? (
                         <div className="bg-red-100 text-red-700 py-3 rounded-xl text-center font-bold">
                           Fully Booked ❌
                         </div>
                       ) : (
                         <div className="bg-green-100 text-green-700 py-3 rounded-xl text-center font-bold">
-                          {selectedData.maxPatients -
-                            selectedData.bookedPatients}{" "}
+                          {selectedRemaining}{" "}
                           Slots Available
                         </div>
                       )}
@@ -393,23 +601,18 @@ const DoctorCalendarUI = () => {
 
                     {/* Button */}
                     <button
-                      disabled={
-                        selectedData.maxPatients -
-                          selectedData.bookedPatients <=
-                        0
-                      }
+                      onClick={handleBookAppointment}
+                      disabled={!canBookSelected || booking}
                       className={`w-full py-4 rounded-2xl text-lg font-semibold shadow-lg transition-all duration-300
                       ${
-                        selectedData.maxPatients -
-                          selectedData.bookedPatients <=
-                        0
+                        !canBookSelected
                           ? "bg-gray-400 cursor-not-allowed text-white"
                           : "bg-gradient-to-r from-blue-900 to-cyan-600 hover:scale-105 text-white"
                       }`}
                     >
-                      {selectedData.maxPatients -
-                        selectedData.bookedPatients <=
-                      0
+                      {booking
+                        ? "Booking..."
+                        : !canBookSelected
                         ? "Fully Booked"
                         : "Book Appointment"}
                     </button>

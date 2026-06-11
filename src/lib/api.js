@@ -19,12 +19,19 @@ export async function getAuditLogs(limit = 20) {
 }
 
 // ── DOCTORS ───────────────────────────────────────────────────────
-export async function getDoctors() {
+export async function getDoctorByUserId(authId) {
+  console.debug('getDoctorByUserId', { authId })
   const { data, error } = await supabase
     .from('doctors')
     .select('*')
-    .order('created_at', { ascending: false })
-  if (error) throw error
+    .eq('auth_id', authId)
+    .single()
+
+  if (error) {
+    console.error('getDoctorByUserId error', { authId, error })
+    throw error
+  }
+
   return data
 }
 
@@ -34,7 +41,10 @@ export async function getDoctorById(id) {
     .select('*')
     .eq('id', id)
     .single()
-  if (error) throw error
+  if (error) {
+    console.error('getDoctorById error', { id, error })
+    throw error
+  }
   return data
 }
 
@@ -101,6 +111,52 @@ export async function createPatient(patient) {
     .single()
   if (error) throw error
   await logAudit({ action: 'CREATE_PATIENT', target_table: 'patients', target_id: data.id })
+  return data
+}
+
+// ── APPOINTMENTS ─────────────────────────────────────────────────
+export async function getAppointmentCountsByDate(startDate, endDate, doctorId = null, branchId = null) {
+  let query = supabase
+    .from('appointments')
+    .select('appointment_date')
+    .gte('appointment_date', startDate)
+    .lt('appointment_date', endDate)
+
+  if (doctorId !== null) {
+    query = query.eq('doctor_id', doctorId)
+  }
+  if (branchId !== null) {
+    query = query.eq('branch_id', branchId)
+  }
+
+  const { data, error } = await query
+  if (error) {
+    console.error('getAppointmentCountsByDate error', error.message)
+    throw error
+  }
+
+  return data.reduce((counts, appointment) => {
+    const dateKey = appointment.appointment_date
+      ? appointment.appointment_date.split('T')[0]
+      : null
+    if (!dateKey) return counts
+    counts[dateKey] = (counts[dateKey] || 0) + 1
+    return counts
+  }, {})
+}
+
+export async function createAppointmentBooking(appointment) {
+  const { data, error } = await supabase
+    .from('appointments')
+    .insert([appointment])
+    .select()
+    .single()
+
+  if (error) {
+    console.error('createAppointmentBooking error', error.message)
+    throw error
+  }
+
   return data
 }
 

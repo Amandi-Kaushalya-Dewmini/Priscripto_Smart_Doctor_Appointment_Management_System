@@ -41,9 +41,9 @@ const Login = () => {
       alert("Login Successful!");
 
       if (role === "admin") {
-        navigate("/admin");
+        navigate("/");
       } else if (role === "doctor") {
-        navigate("/doctor");
+        navigate("/");
       } else {
         navigate("/");
       }

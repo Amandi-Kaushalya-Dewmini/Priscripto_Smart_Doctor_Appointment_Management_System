@@ -1,6 +1,7 @@
 import React from "react";
 import { Calendar, User, Stethoscope } from "lucide-react";
 import Sidebar from "../../components/admin/Sidebar";
+import { formatDoctorName } from "../../lib/formatters";
 
 const BookingsPage = () => {
   const bookings = [
@@ -60,7 +61,7 @@ const BookingsPage = () => {
                 <td className="p-3 flex items-center gap-2">
                   <User size={16} /> {b.patient}
                 </td>
-                <td>{b.doctor}</td>
+                <td>{formatDoctorName(b.doctor)}</td>
                 <td className="flex items-center gap-1">
                   <Stethoscope size={16} /> {b.specialty}
                 </td>

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
+import { formatDoctorName } from "../lib/formatters";
 
 const appointmentsData = [
   {
@@ -87,7 +88,7 @@ const MyAppointment = () => {
           >
 
             <h2 className="text-2xl font-bold text-gray-800">
-              {appointment.doctor}
+              {formatDoctorName(appointment.doctor)}
             </h2>
 
             <p className="text-blue-600 font-medium mt-2">

@@ -1,67 +1,104 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import { formatDoctorName } from "../lib/formatters";
 import { Link } from "react-router-dom";
-
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. Sithija Himantha",
-    specialization: "Cardiologist",
-    branch: "Colombo Branch",
-    date: "2026-05-25",
-    time: "9.00 AM - 1.00 PM",
-    image:
-      "src/assets/doc6.png",
-  },
-
-  {
-    id: 2,
-    name: "Dr. Nisha Talagala",
-    specialization: "Neurologist",
-    branch: "Negombo Branch",
-    date: "2026-05-26",
-    time: "2.00 PM - 6.00 PM",
-    image:
-      "src/assets/doc7.png",
-  },
-
-  {
-    id: 3,
-    name: "Dr. Amanda Perera",
-    specialization: "Dermatologist",
-    branch: "Kandy Branch",
-    date: "2026-05-27",
-    time: "10.00 AM - 4.00 PM",
-    image:
-      "src/assets/doc8.png",
-  },
-
-  {
-    id: 4,
-    name: "Dr. Kavindu Silva",
-    specialization: "Cardiologist",
-    branch: "Negombo Branch",
-    date: "2026-05-28",
-    time: "8.00 AM - 12.00 PM",
-    image:
-      "src/assets/doc9.png",
-  },
-];
+import { supabase } from "../lib/supabase";
 
 function OurBranches() {
+  const [doctors, setDoctors] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState("All");
   const [selectedSpecialization, setSelectedSpecialization] =
     useState("All");
 
-  // Filter Logic
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("doctors")
+          .select("*")
+          .order("join_date", { ascending: false });
+
+        if (error) throw error;
+        setDoctors(data || []);
+      } catch (err) {
+        console.error("Failed to load doctors:", err);
+        setError(err?.message || "Unable to load doctors at the moment.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("branches")
+          .select("id,branch_name")
+          .order("branch_name", { ascending: true });
+
+        if (error) throw error;
+        setBranches(data || []);
+      } catch (err) {
+        console.warn("Failed to load branch list:", err);
+      }
+    };
+
+    fetchBranches();
+  }, []);
+
+  const branchOptions = [
+    "All",
+    ...new Set(
+      (branches.length > 0
+        ? branches.map((branch) => branch.branch_name)
+        : doctors.map((doctor) => doctor.branch || doctor.branch_name)
+      ).filter(Boolean)
+    ),
+  ];
+
+  const specializationOptions = [
+    "All",
+    ...Array.from(
+      new Set(
+        doctors
+          .map((doctor) => doctor.specialization || doctor.specialization_name)
+          .filter(Boolean)
+      )
+    ),
+  ];
+
+  const getDoctorName = (doctor) =>
+    doctor.full_name || doctor.name || doctor.display_name || "Doctor";
+
+  const getDoctorBranch = (doctor) =>
+    doctor.branch || doctor.branch_name || "Branch";
+
+  const getDoctorSpecialization = (doctor) =>
+    doctor.specialization || doctor.specialization_name || "General";
+
+  const getDoctorDate = (doctor) =>
+    doctor.available_date || doctor.date || "Coming soon";
+
+  const getDoctorTime = (doctor) =>
+    doctor.available_time || doctor.time || "Check availability";
+
+  const getDoctorImage = (doctor) =>
+    doctor.profile_image || doctor.image || "/src/assets/doc5.png";
+
   const filteredDoctors = doctors.filter((doctor) => {
     const branchMatch =
       selectedBranch === "All" ||
-      doctor.branch === selectedBranch;
+      getDoctorBranch(doctor) === selectedBranch;
 
     const specializationMatch =
       selectedSpecialization === "All" ||
-      doctor.specialization === selectedSpecialization;
+      getDoctorSpecialization(doctor) === selectedSpecialization;
 
     return branchMatch && specializationMatch;
   });
@@ -104,12 +141,7 @@ function OurBranches() {
             </h3>
 
             <div className="space-y-3">
-              {[
-                "All",
-                "Colombo Branch",
-                "Negombo Branch",
-                "Kandy Branch",
-              ].map((branch) => (
+              {branchOptions.map((branch) => (
                 <button
                   key={branch}
                   onClick={() => setSelectedBranch(branch)}
@@ -132,12 +164,7 @@ function OurBranches() {
             </h3>
 
             <div className="space-y-3">
-              {[
-                "All",
-                "Cardiologist",
-                "Neurologist",
-                "Dermatologist",
-              ].map((specialization) => (
+              {specializationOptions.map((specialization) => (
                 <button
                   key={specialization}
                   onClick={() =>
@@ -160,69 +187,81 @@ function OurBranches() {
 
         {/* Doctor Cards */}
         <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {loading ? (
+            <div className="lg:col-span-3 col-span-1 text-center py-10 text-gray-600">
+              Loading doctors...
+            </div>
+          ) : error ? (
+            <div className="lg:col-span-3 col-span-1 text-center py-10 text-red-600">
+              {error}
+            </div>
+          ) : filteredDoctors.length === 0 ? (
+            <div className="lg:col-span-3 col-span-1 text-center py-10 text-gray-600">
+              No doctors match the selected filters.
+            </div>
+          ) : (
+            filteredDoctors.map((doctor) => (
+              <motion.div
+                key={doctor.id}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ scale: 1.03 }}
+                className="bg-white rounded-3xl shadow-xl overflow-hidden"
+              >
 
-          {filteredDoctors.map((doctor) => (
-            <motion.div
-              key={doctor.id}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              whileHover={{ scale: 1.03 }}
-              className="bg-white rounded-3xl shadow-xl overflow-hidden"
-            >
+                {/* Doctor Image */}
+                <img
+                  src={getDoctorImage(doctor)}
+                  alt={formatDoctorName(getDoctorName(doctor))}
+                  className="w-full h-64 object-cover"
+                />
 
-              {/* Doctor Image */}
-              <img
-                src={doctor.image}
-                alt={doctor.name}
-                className="w-full h-64 object-cover"
-              />
+                {/* Content */}
+                <div className="p-6">
 
-              {/* Content */}
-              <div className="p-6">
+                  <h2 className="text-2xl font-bold text-gray-800">
+                    {formatDoctorName(getDoctorName(doctor))}
+                  </h2>
 
-                <h2 className="text-2xl font-bold text-gray-800">
-                  {doctor.name}
-                </h2>
-
-                <p className="text-blue-600 font-medium mt-2">
-                  {doctor.specialization}
-                </p>
-
-                <div className="mt-5 space-y-2 text-gray-600">
-
-                  <p>
-                    <span className="font-semibold">
-                      Branch:
-                    </span>{" "}
-                    {doctor.branch}
+                  <p className="text-blue-600 font-medium mt-2">
+                    {getDoctorSpecialization(doctor)}
                   </p>
 
-                  <p>
-                    <span className="font-semibold">
-                      Available Date:
-                    </span>{" "}
-                    {doctor.date}
-                  </p>
+                  <div className="mt-5 space-y-2 text-gray-600">
 
-                  <p>
-                    <span className="font-semibold">
-                      Time:
-                    </span>{" "}
-                    {doctor.time}
-                  </p>
+                    <p>
+                      <span className="font-semibold">
+                        Branch:
+                      </span>{" "}
+                      {getDoctorBranch(doctor)}
+                    </p>
+
+                    <p>
+                      <span className="font-semibold">
+                        Available Date:
+                      </span>{" "}
+                      {getDoctorDate(doctor)}
+                    </p>
+
+                    <p>
+                      <span className="font-semibold">
+                        Time:
+                      </span>{" "}
+                      {getDoctorTime(doctor)}
+                    </p>
+                  </div>
+
+                  {/* Button */}
+                  <Link to="/BookAppointment">
+                    <button className="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">
+                      Book Appointment
+                    </button>
+                  </Link>
+
                 </div>
-
-                {/* Button */}
-                <Link to="/BookAppointment">
-                  <button className="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">
-                    Book Appointment
-                  </button>
-                </Link>
-
-              </div>
-            </motion.div>
-          ))}
-
+              </motion.div>
+            ))
+          )}
         </div>
       </div>
     </div>

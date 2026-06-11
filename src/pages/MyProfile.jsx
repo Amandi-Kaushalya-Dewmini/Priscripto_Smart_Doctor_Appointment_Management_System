@@ -1,42 +1,12 @@
 // src/pages/MyProfile.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import profilePic from "../assets/profile_pic.png";
+import { Upload, RefreshCw, Trash2, MoreVertical } from "lucide-react";
+import profilePic from "../assets/doc9.png";
 import { supabase } from "../lib/supabase";
-import { getCurrentUser } from "../lib/auth";
-import { getPatientById, updatePatient } from "../lib/api";
+import { uploadFile, deleteFile, pathFromPublicUrl } from "../lib/storage";
 
-// ── Change to the logged-in patient's UUID ──
-const loadPatientProfile = async () => {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data, error } = await supabase
-    .from("patient")
-    .select("*")
-    .eq("auth_id", user.id)
-    .single();
-
-  if (!error) {
-    setUserData({
-      name: data.full_name,
-      email: data.email,
-      phone: data.phone,
-      dob: data.dob,
-      gender: data.gender,
-      blood: data.blood_group,
-      address1: data.address,
-      emergency: data.emergency_contact,
-      height: data.height,
-      weight: data.weight,
-      allergies: data.allergies,
-      diseases: data.diseases,
-      medications: data.medications,
-      history: data.medical_history,
-    });
-  }
-};
+const STORAGE_BUCKET = "profile-pictures";
 
 const EMPTY = {
   name: "", email: "", phone: "",
@@ -45,6 +15,7 @@ const EMPTY = {
   height: "", weight: "",
   allergies: "", diseases: "", medications: "",
   emergency: "", history: "",
+  profile_image: "",
 };
 
 const MyProfile = () => {
@@ -52,10 +23,17 @@ const MyProfile = () => {
   const [isEdit,   setIsEdit]   = useState(false);
   const [loading,  setLoading]  = useState(true);
   const [saving,   setSaving]   = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [deletingImage, setDeletingImage] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [imageAction, setImageAction] = useState("upload");
   const [error,    setError]    = useState(null);
   const [success,  setSuccess]  = useState(false);
   const [userData, setUserData] = useState(EMPTY);
   const [original, setOriginal] = useState(EMPTY); // for cancel/reset
+
+  const dropdownRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
   async function load() {
@@ -90,9 +68,11 @@ const MyProfile = () => {
         medications: data.medications || "",
         emergency: data.emergency_contact || "",
         history: data.medical_history || "",
+        profile_image: data.profile_image || "",
       };
 
       setUserData(mapped);
+      setImage(mapped.profile_image || profilePic);
       setOriginal(mapped);
     } catch (err) {
       setError("Failed to load profile: " + err.message);
@@ -103,6 +83,30 @@ const MyProfile = () => {
 
   load();
 }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target)
+      ) {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, []);
+
+  const openImagePicker = (action) => {
+    setImageAction(action);
+    setDropdownOpen(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
 
  const handleSave = async () => {
   try {
@@ -136,6 +140,7 @@ const MyProfile = () => {
         medications: userData.medications,
         emergency_contact: userData.emergency,
         medical_history: userData.history,
+        profile_image: userData.profile_image,
       })
       .eq("auth_id", user.id);
 
@@ -161,10 +166,117 @@ const handleCancel = () => {
   setIsEdit(false);
 };
 
-const handleImageChange = (e) => {
+const handleImageChange = async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
-  setImage(URL.createObjectURL(file));
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    setError("Unable to find current user for image upload.");
+    console.error("Supabase auth error", authError);
+    return;
+  }
+
+  setError(null);
+  setUploading(true);
+
+  try {
+    const oldPublicUrl = userData.profile_image;
+    const filePath = `profile-images/${user.id}/${Date.now()}-${file.name}`;
+
+    const publicUrl = await uploadFile(STORAGE_BUCKET, filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+    });
+
+    setImage(publicUrl);
+    setUserData((prev) => ({ ...prev, profile_image: publicUrl }));
+
+    const { error: saveError } = await supabase
+      .from("patient")
+      .update({ profile_image: publicUrl })
+      .eq("auth_id", user.id);
+
+    if (saveError) {
+      throw saveError;
+    }
+
+    if (imageAction === "replace" && oldPublicUrl) {
+      const oldPath = pathFromPublicUrl(oldPublicUrl, STORAGE_BUCKET);
+      if (oldPath) {
+        try {
+          await deleteFile(STORAGE_BUCKET, oldPath);
+        } catch (deleteErr) {
+          console.warn("Failed to remove old image:", deleteErr);
+        }
+      }
+    }
+
+    setSuccess(
+      imageAction === "replace"
+        ? "Profile image replaced successfully."
+        : "Profile image uploaded successfully."
+    );
+    setTimeout(() => setSuccess(false), 3000);
+  } catch (err) {
+    setError("Image upload failed: " + (err.message || err));
+    console.error("Image upload error", err);
+  } finally {
+    setUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+};
+
+const handleDeleteImage = async () => {
+  if (!userData.profile_image) return;
+
+  const confirmed = window.confirm(
+    "Delete your profile image? This action cannot be undone."
+  );
+  if (!confirmed) return;
+
+  setError(null);
+  setDeletingImage(true);
+
+  try {
+    const oldPath = pathFromPublicUrl(userData.profile_image, STORAGE_BUCKET);
+    if (oldPath) {
+      await deleteFile(STORAGE_BUCKET, oldPath);
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Unable to find current user for delete.");
+    }
+
+    const { error: dbError } = await supabase
+      .from("patient")
+      .update({ profile_image: "" })
+      .eq("auth_id", user.id);
+
+    if (dbError) {
+      throw dbError;
+    }
+
+    setImage(profilePic);
+    setUserData((prev) => ({ ...prev, profile_image: "" }));
+    setSuccess("Profile image deleted successfully.");
+    setTimeout(() => setSuccess(false), 3000);
+  } catch (err) {
+    setError("Delete failed: " + (err.message || err));
+    console.error("Delete image error", err);
+  } finally {
+    setDeletingImage(false);
+    setDropdownOpen(false);
+  }
 };
 
 if (loading) {
@@ -203,16 +315,33 @@ if (loading) {
         className="max-w-5xl mx-auto bg-white shadow-xl rounded-3xl p-8"
       >
         <div className="flex flex-col lg:flex-row items-center gap-8">
-          <div className="relative">
+          <div className="relative" ref={dropdownRef}>
             <img
               src={image}
               alt="Profile"
               className="w-48 h-48 rounded-full object-cover shadow-lg border-4 border-blue-100"
             />
-            <label className="absolute bottom-2 right-2 bg-blue-600 text-white p-2 rounded-full cursor-pointer hover:bg-blue-700">
-              ✎
-              <input type="file" accept="image/*" hidden onChange={handleImageChange} />
-            </label>
+
+            <div className="absolute bottom-2 right-2">
+              <ImageActionsDropdown
+                isOpen={dropdownOpen}
+                onToggle={() => setDropdownOpen((prev) => !prev)}
+                onUpload={() => openImagePicker("upload")}
+                onReplace={() => openImagePicker("replace")}
+                onDelete={handleDeleteImage}
+                hasImage={Boolean(userData.profile_image)}
+                uploading={uploading}
+                deleting={deletingImage}
+              />
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={handleImageChange}
+            />
           </div>
 
           <div className="flex-1 w-full">
@@ -381,6 +510,79 @@ const Field = ({ label, value, isEdit, type = "text", placeholder, onChange }) =
       <p className="font-medium text-gray-800">{value || placeholder || "—"}</p>
     )}
   </div>
+);
+
+const ImageActionsDropdown = React.forwardRef(
+  (
+    {
+      isOpen,
+      onToggle,
+      onUpload,
+      onReplace,
+      onDelete,
+      hasImage,
+      uploading,
+      deleting,
+    },
+    ref
+  ) => (
+    <div className="relative inline-flex" ref={ref}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        aria-expanded={isOpen}
+      >
+        <MoreVertical size={20} />
+      </button>
+
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-2xl ring-1 ring-black ring-opacity-5"
+        >
+          <button
+            type="button"
+            onClick={onUpload}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-gray-700 transition hover:bg-blue-50 hover:text-blue-700"
+          >
+            <Upload size={16} />
+            Upload Image
+          </button>
+
+          <button
+            type="button"
+            onClick={onReplace}
+            disabled={!hasImage || uploading || deleting}
+            className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition ${
+              hasImage
+                ? "text-gray-700 hover:bg-blue-50 hover:text-blue-700"
+                : "cursor-not-allowed text-gray-400"
+            }`}
+          >
+            <RefreshCw size={16} />
+            Replace Image
+          </button>
+
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={!hasImage || deleting || uploading}
+            className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition ${
+              hasImage
+                ? "text-gray-700 hover:bg-blue-50 hover:text-blue-700"
+                : "cursor-not-allowed text-gray-400"
+            }`}
+          >
+            <Trash2 size={16} />
+            Delete Image
+          </button>
+        </motion.div>
+      )}
+    </div>
+  )
 );
 
 export default MyProfile;
