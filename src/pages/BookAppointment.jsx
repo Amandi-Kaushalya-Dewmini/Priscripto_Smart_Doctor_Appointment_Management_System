@@ -1,9 +1,119 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabase";
+import { getCurrentUser } from "../lib/auth";
 
 const BookAppointment = () => {
   const navigate = useNavigate();
+
+  const [doctors, setDoctors] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [selectedDoctorId, setSelectedDoctorId] = useState("");
+  const [selectedBranchId, setSelectedBranchId] = useState("");
+  const [appointmentDate, setAppointmentDate] = useState("");
+  const [appointmentTime, setAppointmentTime] = useState("");
+  const [notes, setNotes] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [booking, setBooking] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        // Fetch doctors
+        const { data: doctorsData, error: doctorsError } = await supabase
+          .from("doctors")
+          .select("id, full_name, specialization, consultation_fee");
+
+        if (doctorsError) throw doctorsError;
+        setDoctors(doctorsData || []);
+
+        // Fetch branches
+        const { data: branchesData, error: branchesError } = await supabase
+          .from("branches")
+          .select("id, branch_name");
+
+        if (branchesError) throw branchesError;
+        setBranches(branchesData || []);
+      } catch (err) {
+        console.error("Failed to load doctors or branches:", err);
+        setError("Failed to load options from backend. Please refresh the page.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDropdownData();
+  }, []);
+
+  const handleBookAppointment = async (e) => {
+    e.preventDefault();
+
+    if (!selectedDoctorId || !selectedBranchId || !appointmentDate || !appointmentTime) {
+      alert("Please fill in all fields.");
+      return;
+    }
+
+    setBooking(true);
+
+    try {
+      // 1. Get authenticated user & role & profile
+      const { user, role, profile } = await getCurrentUser();
+      if (!user) {
+        alert("Please log in to book an appointment.");
+        navigate("/login");
+        return;
+      }
+
+      if (role !== "patient" || !profile) {
+        throw new Error("Only patients can book appointments. Please sign in with a patient account.");
+      }
+
+      const doc = doctors.find((d) => String(d.id) === String(selectedDoctorId));
+      const branch = branches.find((b) => String(b.id) === String(selectedBranchId));
+
+      // 2. Insert appointment
+      const { data, error: insertError } = await supabase
+        .from("appointments")
+        .insert([
+          {
+            patient_id: profile.id, // patient table PK
+            doctor_id: parseInt(selectedDoctorId, 10),
+            branch_id: parseInt(selectedBranchId, 10),
+            appointment_date: appointmentDate,
+            appointment_time: appointmentTime,
+            reason: notes,
+            status: "pending",
+          },
+        ])
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      // 3. Navigate to Payment page with dynamic state
+      navigate("/payment", {
+        state: {
+          doctorName: doc ? doc.full_name : "Doctor",
+          branchName: branch ? branch.branch_name : "Branch",
+          date: appointmentDate,
+          time: appointmentTime,
+          fee: doc ? doc.consultation_fee : 2500,
+          appointmentId: data.id,
+        },
+      });
+    } catch (err) {
+      console.error("Failed to book appointment:", err);
+      alert(err.message || "An error occurred while booking. Please try again.");
+    } finally {
+      setBooking(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">
@@ -36,7 +146,13 @@ const BookAppointment = () => {
           Appointment Form
         </h2>
 
-        <form className="space-y-5">
+        {error && (
+          <div className="mb-5 text-center text-red-500 font-medium">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleBookAppointment} className="space-y-5">
 
           {/* Doctor Selection */}
           <div>
@@ -44,10 +160,18 @@ const BookAppointment = () => {
               Select Doctor
             </label>
 
-            <select className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option>Dr. John Doe - Cardiologist</option>
-              <option>Dr. Jane Smith - Dermatologist</option>
-              <option>Dr. Emily Davis - Pediatrician</option>
+            <select
+              required
+              value={selectedDoctorId}
+              onChange={(e) => setSelectedDoctorId(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Select Doctor</option>
+              {doctors.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.full_name} - {doc.specialization}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -56,10 +180,18 @@ const BookAppointment = () => {
             <label className="block text-gray-700 font-medium mb-2">
               Select Branch
             </label>
-            <select className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option>Colombo</option>
-              <option>Kandy</option>
-              <option>Galle</option>
+            <select
+              required
+              value={selectedBranchId}
+              onChange={(e) => setSelectedBranchId(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Select Branch</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.branch_name}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -71,7 +203,10 @@ const BookAppointment = () => {
             </label>
 
             <input
+              required
               type="date"
+              value={appointmentDate}
+              onChange={(e) => setAppointmentDate(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -83,7 +218,10 @@ const BookAppointment = () => {
             </label>
 
             <input
+              required
               type="time"
+              value={appointmentTime}
+              onChange={(e) => setAppointmentTime(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -96,6 +234,8 @@ const BookAppointment = () => {
 
             <textarea
               rows="4"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
               placeholder="Describe your symptoms or reason..."
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             ></textarea>
@@ -103,11 +243,11 @@ const BookAppointment = () => {
 
           {/* Button */}
           <button
-            type="button"
-            onClick={() => navigate("/payment")}
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-300"
+            type="submit"
+            disabled={loading || booking}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-300 disabled:bg-gray-400"
           >
-            Book Appointment
+            {loading ? "Loading..." : booking ? "Booking..." : "Book Appointment"}
           </button>
 
         </form>

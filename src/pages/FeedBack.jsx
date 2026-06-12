@@ -1,16 +1,62 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { supabase } from "../lib/supabase";
+import { getCurrentUser } from "../lib/auth";
 
 function FeedBack() {
 
-  // FIX HERE
   const [feedbacks, setFeedbacks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
     rating: "",
     message: "",
   });
+
+  const fetchReviews = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("review")
+        .select("id, rating, comment, review_date, patient ( full_name )")
+        .order("review_date", { ascending: false });
+
+      if (error) throw error;
+
+      const formatted = (data || []).map((item) => ({
+        id: item.id,
+        name: item.patient?.full_name || "Anonymous Patient",
+        rating: "⭐".repeat(item.rating || 5),
+        message: item.comment || "",
+      }));
+
+      setFeedbacks(formatted);
+    } catch (err) {
+      console.error("Failed to load feedbacks:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReviews();
+
+    const loadProfile = async () => {
+      try {
+        const { user, role, profile } = await getCurrentUser();
+        if (user && role === "patient" && profile) {
+          setFormData((prev) => ({
+            ...prev,
+            name: profile.full_name || "",
+          }));
+        }
+      } catch (err) {
+        console.warn("Failed to retrieve profile:", err);
+      }
+    };
+    loadProfile();
+  }, []);
 
   // Handle Input Change
   const handleChange = (e) => {
@@ -21,32 +67,52 @@ function FeedBack() {
   };
 
   // Submit Feedback
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      formData.name === "" ||
-      formData.rating === "" ||
-      formData.message === ""
-    ) {
+    if (formData.rating === "" || formData.message === "") {
       alert("Please fill all fields");
       return;
     }
 
-    setFeedbacks([
-      ...feedbacks,
-      {
-        ...formData,
-        id: Date.now(),
-      },
-    ]);
+    setSubmitting(true);
 
-    // Clear Form
-    setFormData({
-      name: "",
-      rating: "",
-      message: "",
-    });
+    try {
+      const { user, role, profile } = await getCurrentUser();
+      if (!user || role !== "patient" || !profile) {
+        alert("Please log in as a patient to submit feedback.");
+        return;
+      }
+
+      const numericRating = formData.rating.match(/⭐/g)?.length || 5;
+
+      const { error } = await supabase
+        .from("review")
+        .insert([
+          {
+            patient_id: profile.id,
+            rating: numericRating,
+            comment: formData.message,
+            doctor_id: null
+          }
+        ]);
+
+      if (error) throw error;
+
+      setFormData({
+        name: profile.full_name || "",
+        rating: "",
+        message: "",
+      });
+
+      await fetchReviews();
+      alert("Feedback submitted successfully!");
+    } catch (err) {
+      console.error("Failed to submit feedback:", err);
+      alert(err.message || "An error occurred while submitting feedback.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -141,9 +207,10 @@ function FeedBack() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition duration-300"
+              disabled={submitting}
+              className="w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition duration-300 disabled:bg-gray-400"
             >
-              Submit Feedback
+              {submitting ? "Submitting..." : "Submit Feedback"}
             </button>
 
           </form>

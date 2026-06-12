@@ -24,7 +24,7 @@ import {
  * a FK constraint to branches, so we fetch the branch name independently.
  *
  * Source table assumed shape:
- *   doctor_schedules { id, doctor_id, branch_id, day_of_week, start_time,
+ *   doctor_schedules { id, doctor_id, branch_id, schedule_date, start_time,
  *                      end_time, fee, max_patients, is_holiday }
  *   doctors          { full_name }   ← joined via doctors FK
  */
@@ -49,15 +49,15 @@ const rowToAppointmentEntry = (row, branchName = "") => {
 
   return {
     doctor: row.doctors?.full_name ?? "",
-    branch: branchName,
+    branch: branch_name,
     time: `${fmt(row.start_time)} - ${fmt(row.end_time)}`,
-    fee: row.fee ?? 0,
+    fee: row.consultation_fee ?? 0,
     holiday: false,
     maxPatients: row.max_patients ?? 0,
     bookedPatients: 0,
   };
 };
- 
+
 // ─── component ──────────────────────────────────────────────────────────────
 
 /**
@@ -195,11 +195,23 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
 
     try {
       // ── A. Fetch schedules + doctor name (doctors FK exists) ──────────────
- const { data, error } = await supabase
-  .from("doctor_schedules")
-  .select("*")
-  .eq("doctor_id", doctorId)
- // .eq("day_of_week", day_of_week);
+      const { data: rows, error: schedErr } = await supabase
+        .from("doctor_schedules")
+        .select(
+          `id,
+           day_of_week,
+           start_time,
+           end_time,
+           max_patients,
+           is_holiday,
+           branch_id,
+           doctors ( full_name )`
+        )
+        .eq("doctor_id", doctorId)
+        .eq("branch_id", branchId)
+        .gte("day_of_week", startDate)
+        .lt("day_of_week", endDate)
+        .order("day_of_week", { ascending: true });
 
       if (schedErr) throw schedErr;
 
@@ -220,7 +232,7 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
       // ── C. Build the keyed map the render layer already expects ───────────
       const map = {};
       (rows ?? []).forEach((row) => {
-        map[row.day_of_week] = rowToAppointmentEntry(row, branchName);
+        map[row.schedule_date] = rowToAppointmentEntry(row, branchName);
       });
       setAppointments(map);
     } catch (err) {

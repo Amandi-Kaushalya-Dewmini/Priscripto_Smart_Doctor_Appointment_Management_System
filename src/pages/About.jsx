@@ -177,12 +177,12 @@ const About = () => {
             <div>
               <img
                 src="src\assets\doc6.png"
-                alt="Dr. John Smith"
+                alt="Dr. Sampath Kumar"
                 className="w-auto h-auto  rounded-full mb-1 shadow-md"
               />
             </div>
             <div>
-            <h3 className="font-bold text-xl">Dr. John Smith</h3>
+            <h3 className="font-bold text-xl">Dr. Sampath Kumar</h3>
             <p className="text-gray-600">
               General Practitioner with 15+ years of experience.
             </p>
@@ -193,12 +193,12 @@ const About = () => {
             <div>
               <img
                 src="src\assets\doc7.png"
-                alt="Dr. Emily Johnson"
+                alt="Dr. Wasu Nanayakkara"
                 className="w-auto h-auto rounded-full mb-1 shadow-md"
               />
             </div>
             <div>
-            <h3 className="font-bold text-xl">Dr. Emily Johnson</h3>
+            <h3 className="font-bold text-xl">Dr. Wasu Nanayakkara</h3>
             <p className="text-gray-600">
               Pediatrician specializing in child wellness.
             </p>
@@ -209,12 +209,12 @@ const About = () => {
             <div>
               <img
                 src="src\assets\doc8.png"
-                alt="Dr. Michael Lee"
+                alt="Dr. Michael Dilhara"
                 className="w-auto h-auto rounded-full mb-1 shadow-md"
               />
             </div>
             <div>
-            <h3 className="font-bold text-xl">Dr. Michael Lee</h3>
+            <h3 className="font-bold text-xl">Dr. Michael Dilhara</h3>
             <p className="text-gray-600">
               Cardiologist focused on preventive heart care.
             </p>
@@ -225,12 +225,12 @@ const About = () => {
             <div>
               <img
                 src="src\assets\doc9.png"
-                alt="Dr. Sarah Davis"
+                alt="Dr. Sara danushi"
                 className="w-auto h-auto rounded-full mb-1 shadow-md"
               />
             </div>
             <div>
-            <h3 className="font-bold text-xl">Dr. Sarah Davis</h3>
+            <h3 className="font-bold text-xl">Dr. Sara danushi</h3>
             <p className="text-gray-600">
               Dermatologist with expertise in skincare treatment.
             </p>

@@ -1,7 +1,17 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
+import { useLocation } from "react-router-dom";
 
 function Payment() {
+  const location = useLocation();
+  const bookingDetails = location.state || {};
+
+  const doctorName = bookingDetails.doctorName || "Dr. Sithija Himantha";
+  const branchName = bookingDetails.branchName || "Negombo Branch";
+  const appointmentDate = bookingDetails.date || "2026-05-28";
+  const appointmentTime = bookingDetails.time || "9.00 AM";
+  const fee = bookingDetails.fee || 2500;
+
   const [paymentMethod, setPaymentMethod] = useState("");
   const [success, setSuccess] = useState(false);
 
@@ -49,32 +59,32 @@ function Payment() {
                   <span className="font-semibold">
                     Doctor:
                   </span>{" "}
-                  Dr. Sithija Himantha
+                  {doctorName}
                 </p>
 
                 <p>
                   <span className="font-semibold">
                     Branch:
                   </span>{" "}
-                  Negombo Branch
+                  {branchName}
                 </p>
 
                 <p>
                   <span className="font-semibold">
                     Date:
                   </span>{" "}
-                  2026-05-28
+                  {appointmentDate}
                 </p>
 
                 <p>
                   <span className="font-semibold">
                     Time:
                   </span>{" "}
-                  9.00 AM
+                  {appointmentTime}
                 </p>
 
                 <p className="text-xl font-bold text-blue-600 mt-4">
-                  Rs. 2500
+                  Rs. {fee}
                 </p>
               </div>
             </div>
