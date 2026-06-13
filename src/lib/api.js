@@ -119,6 +119,7 @@ export async function getAppointmentCountsByDate(startDate, endDate, doctorId = 
   let query = supabase
     .from('appointments')
     .select('appointment_date')
+    .neq('status', 'cancelled')
     .gte('appointment_date', startDate)
     .lt('appointment_date', endDate)
 
@@ -156,6 +157,72 @@ export async function createAppointmentBooking(appointment) {
     console.error('createAppointmentBooking error', error.message)
     throw error
   }
+
+  return data
+}
+
+export async function createPayment({ appointmentId, patientId, amount, paymentMethod, cardLast4 = null }) {
+  const { data, error } = await supabase
+    .from('payments')
+    .insert([{
+      appointment_id: appointmentId,
+      patient_id: patientId,
+      amount,
+      payment_method: paymentMethod,
+      card_last4: cardLast4,
+      payment_status: 'completed',
+    }])
+    .select()
+    .single()
+
+  if (error) {
+    console.error('createPayment error', error.message)
+    throw error
+  }
+
+  const { error: appointmentError } = await supabase
+    .from('appointments')
+    .update({ status: 'confirmed' })
+    .eq('id', appointmentId)
+
+  if (appointmentError) {
+    console.error('createPayment appointment update error', appointmentError.message)
+    throw appointmentError
+  }
+
+  await logAudit({
+    action: 'CREATE_PAYMENT',
+    target_table: 'payments',
+    target_id: data.id,
+    details: { appointment_id: appointmentId, amount, payment_method: paymentMethod },
+  })
+
+  return data
+}
+
+export async function rescheduleAppointment(appointmentId, { appointment_date, appointment_time }) {
+  const { data, error } = await supabase
+    .from('appointments')
+    .update({
+      appointment_date,
+      appointment_time,
+      status: 'rescheduled',
+    })
+    .eq('id', appointmentId)
+    .select()
+    .single()
+
+  if (error) {
+    console.error('rescheduleAppointment error', error.message)
+    throw error
+  }
+
+  await logAudit({
+    action: 'RESCHEDULE_APPOINTMENT',
+    target_table: 'appointments',
+    target_id: appointmentId,
+    details: { appointment_date, appointment_time },
+  })
 
   return data
 }

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { formatDoctorName } from "../lib/formatters";
 import { supabase } from "../lib/supabase";
+import { getCurrentUser } from "../lib/auth";
 import {
   getAppointmentCountsByDate,
   createAppointmentBooking,
@@ -49,9 +50,10 @@ const rowToAppointmentEntry = (row, branchName = "") => {
 
   return {
     doctor: row.doctors?.full_name ?? "",
-    branch: branch_name,
+    branch: branchName,
     time: `${fmt(row.start_time)} - ${fmt(row.end_time)}`,
-    fee: row.consultation_fee ?? 0,
+    fee: row.fee ?? row.doctors?.consultation_fee ?? 0,
+    startTime: row.start_time ?? null,
     holiday: false,
     maxPatients: row.max_patients ?? 0,
     bookedPatients: 0,
@@ -199,19 +201,20 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
         .from("doctor_schedules")
         .select(
           `id,
-           day_of_week,
+           schedule_date,
            start_time,
            end_time,
            max_patients,
            is_holiday,
+           fee,
            branch_id,
-           doctors ( full_name )`
+           doctors ( full_name, consultation_fee )`
         )
         .eq("doctor_id", doctorId)
         .eq("branch_id", branchId)
-        .gte("day_of_week", startDate)
-        .lt("day_of_week", endDate)
-        .order("day_of_week", { ascending: true });
+        .gte("schedule_date", startDate)
+        .lt("schedule_date", endDate)
+        .order("schedule_date", { ascending: true });
 
       if (schedErr) throw schedErr;
 
@@ -221,18 +224,23 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
       let branchName = "";
       const { data: branchRow, error: branchErr } = await supabase
         .from("branches")
-        .select("name")
+        .select("branch_name")
         .eq("id", branchId)
         .single();
 
       if (!branchErr && branchRow) {
-        branchName = branchRow.name ?? "";
+        branchName = branchRow.branch_name ?? "";
       }
 
       // ── C. Build the keyed map the render layer already expects ───────────
       const map = {};
       (rows ?? []).forEach((row) => {
-        map[row.schedule_date] = rowToAppointmentEntry(row, branchName);
+        const dateKey = row.schedule_date
+          ? row.schedule_date.split("T")[0]
+          : null;
+        if (dateKey) {
+          map[dateKey] = rowToAppointmentEntry(row, branchName);
+        }
       });
       setAppointments(map);
     } catch (err) {
@@ -305,18 +313,23 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
     setBooking(true)
 
     try {
-      const { data, error } = await supabase.auth.getUser()
-      if (error || !data?.user) {
+      const { user, role, profile } = await getCurrentUser()
+      if (!user) {
         throw new Error("Please log in to book an appointment.")
+      }
+
+      if (role !== "patient" || !profile) {
+        throw new Error("Only patients can book appointments.")
       }
 
       await createAppointmentBooking({
         appointment_date: selectedDate,
+        appointment_time: selectedData.startTime || null,
         doctor_id: doctorId,
         branch_id: branchId,
-        patient_id: data.user.id,
+        patient_id: profile.id,
         reason: "Booked from calendar view",
-        status: "booked",
+        status: "pending",
       })
 
       // Optimistically update the local count so the UI reflects the change

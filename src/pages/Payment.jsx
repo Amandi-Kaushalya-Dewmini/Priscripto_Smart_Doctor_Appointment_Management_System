@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation } from "react-router-dom";
+import { getCurrentUser } from "../lib/auth";
+import { createPayment } from "../lib/api";
 
 function Payment() {
   const location = useLocation();
@@ -11,11 +13,13 @@ function Payment() {
   const appointmentDate = bookingDetails.date || "2026-05-28";
   const appointmentTime = bookingDetails.time || "9.00 AM";
   const fee = bookingDetails.fee || 2500;
+  const appointmentId = bookingDetails.appointmentId || null;
 
   const [paymentMethod, setPaymentMethod] = useState("");
   const [success, setSuccess] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
-  const handlePayment = (e) => {
+  const handlePayment = async (e) => {
     e.preventDefault();
 
     if (paymentMethod === "") {
@@ -23,7 +27,46 @@ function Payment() {
       return;
     }
 
-    setSuccess(true);
+    if (!appointmentId) {
+      alert("Appointment not found. Please book an appointment first.");
+      return;
+    }
+
+    setProcessing(true);
+
+    try {
+      const { user, role, profile } = await getCurrentUser();
+      if (!user) {
+        alert("Please log in to complete payment.");
+        return;
+      }
+
+      if (role !== "patient" || !profile) {
+        throw new Error("Only patients can complete appointment payments.");
+      }
+
+      const formData = new FormData(e.target);
+      const cardNumber = formData.get("cardNumber");
+      const cardLast4 =
+        paymentMethod === "Card" && cardNumber
+          ? String(cardNumber).replace(/\s/g, "").slice(-4)
+          : null;
+
+      await createPayment({
+        appointmentId,
+        patientId: profile.id,
+        amount: fee,
+        paymentMethod,
+        cardLast4,
+      });
+
+      setSuccess(true);
+    } catch (err) {
+      console.error("Payment failed:", err);
+      alert(err.message || "Payment failed. Please try again.");
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
@@ -157,12 +200,14 @@ function Payment() {
 
                 <input
                   type="text"
+                  name="cardHolder"
                   placeholder="Card Holder Name"
                   className="w-full border p-3 rounded-xl"
                 />
 
                 <input
                   type="text"
+                  name="cardNumber"
                   placeholder="Card Number"
                   className="w-full border p-3 rounded-xl"
                 />
@@ -188,9 +233,10 @@ function Payment() {
             {/* Submit Button */}
             <button
               type="submit"
-              className="w-full bg-blue-600 text-white py-4 rounded-2xl hover:bg-blue-700 transition text-lg font-semibold"
+              disabled={processing}
+              className="w-full bg-blue-600 text-white py-4 rounded-2xl hover:bg-blue-700 transition text-lg font-semibold disabled:bg-gray-400"
             >
-              Confirm Payment
+              {processing ? "Processing..." : "Confirm Payment"}
             </button>
 
           </form>

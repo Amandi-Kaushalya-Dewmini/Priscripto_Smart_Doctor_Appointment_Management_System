@@ -206,7 +206,10 @@ const MyAppointment = () => {
                   Cancel
                 </button>
 
-              <Link to="/Reschedule">
+              <Link
+                to="/Reschedule"
+                state={{ appointmentId: appointment.id }}
+              >
                 <button
                   className="bg-yellow-500 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 transition duration-300"
                   >
