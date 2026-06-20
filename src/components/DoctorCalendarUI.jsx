@@ -17,20 +17,45 @@ import {
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
+const WEEKDAY_NAMES = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+];
+
+const normalizeDayOfWeek = (value) => {
+  if (value == null || value === "") return "";
+  const trimmed = String(value).trim().toLowerCase();
+
+  if (/^\d+$/.test(trimmed)) {
+    const idx = parseInt(trimmed, 10) % 7;
+    return WEEKDAY_NAMES[idx]?.slice(0, 3) ?? "";
+  }
+
+  const byPrefix = WEEKDAY_NAMES.find(
+    (name) => name.startsWith(trimmed) || trimmed.startsWith(name.slice(0, 3))
+  );
+  return byPrefix ? byPrefix.slice(0, 3) : trimmed.slice(0, 3);
+};
+
+const getWeekdayKey = (year, monthIndex, dayOfMonth) => {
+  return WEEKDAY_NAMES[new Date(year, monthIndex, dayOfMonth).getDay()].slice(0, 3);
+};
+
 /**
- * Converts a Supabase doctor_schedules row into the shape the calendar UI
- * already expects so that zero render-layer changes are required.
+ * Converts a Supabase `schedule` row into the shape the calendar UI expects.
  *
- * branchName is passed in separately because doctor_schedules may not have
- * a FK constraint to branches, so we fetch the branch name independently.
- *
- * Source table assumed shape:
- *   doctor_schedules { id, doctor_id, branch_id, schedule_date, start_time,
- *                      end_time, fee, max_patients, is_holiday }
- *   doctors          { full_name }   ← joined via doctors FK
+ * Database table (see smart_doctor_drop_recreate.sql):
+ *   schedule { id, doctor_id, branch_id, day_of_week, start_time, end_time,
+ *              max_patient, current_booking, is_available }
+ *   doctors  { full_name, consultation_fee }
  */
 const rowToAppointmentEntry = (row, branchName = "") => {
-  if (row.is_holiday) {
+  if (row.is_available === false) {
     return {
       doctor: row.doctors?.full_name ?? "",
       branch: branchName,
@@ -52,10 +77,11 @@ const rowToAppointmentEntry = (row, branchName = "") => {
     doctor: row.doctors?.full_name ?? "",
     branch: branchName,
     time: `${fmt(row.start_time)} - ${fmt(row.end_time)}`,
-    fee: row.fee ?? row.doctors?.consultation_fee ?? 0,
+    fee: row.doctors?.consultation_fee ?? 0,
     startTime: row.start_time ?? null,
+    scheduleId: row.id ?? null,
     holiday: false,
-    maxPatients: row.max_patients ?? 0,
+    maxPatients: row.max_patient ?? 0,
     bookedPatients: 0,
   };
 };
@@ -183,44 +209,33 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
     return (data.bookedPatients || 0) + (backendCounts[dateKey] || 0)
   }
 
-  // ── 1. Fetch doctor schedules from Supabase for the current month ──────────
+  // ── 1. Fetch weekly schedule from Supabase and map onto calendar dates ───────
   const loadSchedules = useCallback(async () => {
     setSchedulesLoading(true);
     setSchedulesError(null);
     setAppointments({});
     setSelectedDate(null);
 
-    const startDate = `${year}-${String(month + 1).padStart(2, "0")}-01`;
-    const endDate   = new Date(year, month + 1, 1)
-      .toISOString()
-      .slice(0, 10); // "YYYY-MM-DD", first day of next month (exclusive)
-
     try {
-      // ── A. Fetch schedules + doctor name (doctors FK exists) ──────────────
       const { data: rows, error: schedErr } = await supabase
-        .from("doctor_schedules")
+        .from("schedule")
         .select(
           `id,
-           schedule_date,
+           day_of_week,
            start_time,
            end_time,
-           max_patients,
-           is_holiday,
-           fee,
+           max_patient,
+           current_booking,
+           is_available,
            branch_id,
            doctors ( full_name, consultation_fee )`
         )
         .eq("doctor_id", doctorId)
         .eq("branch_id", branchId)
-        .gte("schedule_date", startDate)
-        .lt("schedule_date", endDate)
-        .order("schedule_date", { ascending: true });
+        .order("day_of_week", { ascending: true });
 
       if (schedErr) throw schedErr;
 
-      // ── B. Fetch the branch name independently (no FK join needed) ────────
-      // We already know branchId from the prop, so one lightweight lookup is
-      // enough for the whole month instead of joining on every row.
       let branchName = "";
       const { data: branchRow, error: branchErr } = await supabase
         .from("branches")
@@ -232,16 +247,25 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
         branchName = branchRow.branch_name ?? "";
       }
 
-      // ── C. Build the keyed map the render layer already expects ───────────
+      const schedulesByWeekday = (rows ?? []).reduce((acc, row) => {
+        const key = normalizeDayOfWeek(row.day_of_week);
+        if (key) acc[key] = row;
+        return acc;
+      }, {});
+
       const map = {};
-      (rows ?? []).forEach((row) => {
-        const dateKey = row.schedule_date
-          ? row.schedule_date.split("T")[0]
-          : null;
-        if (dateKey) {
+      for (let day = 1; day <= daysInMonth; day++) {
+        const formattedMonth = String(month + 1).padStart(2, "0");
+        const formattedDay = String(day).padStart(2, "0");
+        const dateKey = `${year}-${formattedMonth}-${formattedDay}`;
+        const weekdayKey = getWeekdayKey(year, month, day);
+        const row = schedulesByWeekday[weekdayKey];
+
+        if (row) {
           map[dateKey] = rowToAppointmentEntry(row, branchName);
         }
-      });
+      }
+
       setAppointments(map);
     } catch (err) {
       console.error("Failed to load doctor schedules:", err);
@@ -249,7 +273,7 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
     } finally {
       setSchedulesLoading(false);
     }
-  }, [doctorId, branchId, month, year]);
+  }, [doctorId, branchId, month, year, daysInMonth]);
 
   // ── 2. Fetch live appointment (booking) counts for the same window ─────────
   //
@@ -327,6 +351,7 @@ const DoctorCalendarUI = ({ doctorId = 1, branchId = 1 }) => {
         appointment_time: selectedData.startTime || null,
         doctor_id: doctorId,
         branch_id: branchId,
+        schedule_id: selectedData.scheduleId || null,
         patient_id: profile.id,
         reason: "Booked from calendar view",
         status: "pending",
