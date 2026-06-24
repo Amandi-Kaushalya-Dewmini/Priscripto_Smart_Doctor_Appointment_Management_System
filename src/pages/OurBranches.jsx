@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { formatDoctorName } from "../lib/formatters";
 import { Link } from "react-router-dom";
@@ -252,7 +252,7 @@ function OurBranches() {
                   </div>
 
                   {/* Button */}
-                  <Link to="/BookAppointment">
+                  <Link to={`/appointment/${doctor.id}`}>
                     <button className="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">
                       Book Appointment
                     </button>

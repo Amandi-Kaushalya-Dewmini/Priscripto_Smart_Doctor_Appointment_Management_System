@@ -1,15 +1,17 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
+import { formatDoctorName } from "../lib/formatters";
 
 const BookAppointment = () => {
   const navigate = useNavigate();
+  const { doctorId } = useParams();
 
   const [doctors, setDoctors] = useState([]);
   const [branches, setBranches] = useState([]);
-  const [selectedDoctorId, setSelectedDoctorId] = useState("");
+  const [selectedDoctorId, setSelectedDoctorId] = useState(() => doctorId || "");
   const [selectedBranchId, setSelectedBranchId] = useState("");
   const [appointmentDate, setAppointmentDate] = useState("");
   const [appointmentTime, setAppointmentTime] = useState("");
@@ -28,7 +30,7 @@ const BookAppointment = () => {
         // Fetch doctors
         const { data: doctorsData, error: doctorsError } = await supabase
           .from("doctors")
-          .select("id, full_name, specialization, consultation_fee");
+          .select("id, full_name, specialization, consultation_fee, profile_image");
 
         if (doctorsError) throw doctorsError;
         setDoctors(doctorsData || []);
@@ -51,10 +53,30 @@ const BookAppointment = () => {
     fetchDropdownData();
   }, []);
 
+  const getDoctorId = (doctor) => doctor?._id ?? doctor?.id;
+
+  const activeDoctorId = selectedDoctorId || doctorId || "";
+
+  const selectedDoctor = doctors.find(
+    (doctor) => String(getDoctorId(doctor)) === String(activeDoctorId)
+  );
+
+  const relatedDoctors = selectedDoctor
+    ? doctors.filter(
+        (doctor) =>
+          doctor.specialization === selectedDoctor.specialization &&
+          String(getDoctorId(doctor)) !== String(getDoctorId(selectedDoctor))
+      )
+    : [];
+
+  const getDoctorImage = (doctor) => {
+    return doctor?.profile_image || "/src/assets/doc10.png";
+  };
+
   const handleBookAppointment = async (e) => {
     e.preventDefault();
 
-    if (!selectedDoctorId || !selectedBranchId || !appointmentDate || !appointmentTime) {
+    if (!activeDoctorId || !selectedBranchId || !appointmentDate || !appointmentTime) {
       alert("Please fill in all fields.");
       return;
     }
@@ -74,7 +96,7 @@ const BookAppointment = () => {
         throw new Error("Only patients can book appointments. Please sign in with a patient account.");
       }
 
-      const doc = doctors.find((d) => String(d.id) === String(selectedDoctorId));
+      const doc = doctors.find((d) => String(d.id) === String(activeDoctorId));
       const branch = branches.find((b) => String(b.id) === String(selectedBranchId));
 
       // 2. Insert appointment
@@ -83,7 +105,7 @@ const BookAppointment = () => {
         .insert([
           {
             patient_id: profile.id, // patient table PK
-            doctor_id: parseInt(selectedDoctorId, 10),
+            doctor_id: parseInt(activeDoctorId, 10),
             branch_id: parseInt(selectedBranchId, 10),
             appointment_date: appointmentDate,
             appointment_time: appointmentTime,
@@ -134,6 +156,31 @@ const BookAppointment = () => {
         </p>
       </motion.div>
 
+      {selectedDoctor && (
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="max-w-md mx-auto bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300 mb-10"
+        >
+          <img
+            src={getDoctorImage(selectedDoctor)}
+            alt={formatDoctorName(selectedDoctor.full_name)}
+            className="w-full h-64 object-cover"
+          />
+
+          <div className="p-5 text-center">
+            <h2 className="text-xl font-bold text-gray-800">
+              {formatDoctorName(selectedDoctor.full_name)}
+            </h2>
+
+            <p className="text-blue-600 mt-2 font-medium">
+              {selectedDoctor.specialization}
+            </p>
+          </div>
+        </motion.div>
+      )}
+
       {/* Form Card */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
@@ -162,7 +209,7 @@ const BookAppointment = () => {
 
             <select
               required
-              value={selectedDoctorId}
+              value={activeDoctorId}
               onChange={(e) => setSelectedDoctorId(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -252,6 +299,54 @@ const BookAppointment = () => {
 
         </form>
       </motion.div>
+
+      {selectedDoctor && relatedDoctors.length > 0 && (
+        <div className="max-w-6xl mx-auto mt-10">
+          <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">
+            Related Doctors
+          </h2>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {relatedDoctors.map((doctor, index) => (
+              <motion.div
+                key={getDoctorId(doctor)}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.5,
+                  delay: index * 0.1,
+                }}
+                className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition duration-300"
+              >
+                <img
+                  src={getDoctorImage(doctor)}
+                  alt={formatDoctorName(doctor.full_name)}
+                  className="w-full h-64 object-cover"
+                />
+
+                <div className="p-5 text-center">
+                  <h2 className="text-xl font-bold text-gray-800">
+                    {formatDoctorName(doctor.full_name)}
+                  </h2>
+
+                  <p className="text-blue-600 mt-2 font-medium">
+                    {doctor.specialization}
+                  </p>
+
+                  <Link
+                    to={`/appointment/${getDoctorId(doctor)}`}
+                    onClick={() => setSelectedDoctorId(String(getDoctorId(doctor)))}
+                  >
+                    <button className="mt-5 bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition duration-300">
+                      Book Appointment
+                    </button>
+                  </Link>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

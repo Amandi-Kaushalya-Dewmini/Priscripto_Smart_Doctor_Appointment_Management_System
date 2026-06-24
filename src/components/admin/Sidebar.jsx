@@ -12,8 +12,18 @@ import {
 } from "lucide-react";
 
 import { NavLink } from "react-router-dom";
+import { supabase } from "../../lib/supabase";
 
 const Sidebar = () => {
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      window.location.href = "/login";
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
+
   return (
     <div className="w-64 h-screen bg-gradient-to-b from-blue-800 to-blue-600 text-white shadow-2xl flex flex-col justify-between fixed left-0 top-0">
 
@@ -122,7 +132,7 @@ const Sidebar = () => {
 
       {/* Bottom */}
       <div className="p-4 border-t border-blue-700">
-        <button className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-red-600 transition-all duration-300">
+        <button onClick={handleLogout} className="w-full flex items-center gap-4 px-4 py-3 rounded-xl hover:bg-red-600 transition-all duration-300">
           <LogOut size={22} />
           <span>Logout</span>
         </button>

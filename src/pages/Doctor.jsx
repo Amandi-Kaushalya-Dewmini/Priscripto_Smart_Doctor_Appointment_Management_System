@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useParams } from "react-router-dom";
 import { formatDoctorName } from "../lib/formatters";
@@ -6,7 +6,9 @@ import { supabase } from "../lib/supabase";
 
 const Doctor = () => {
   const { speciality } = useParams();
-  const [selectedSpecialty, setSelectedSpecialty] = useState("All");
+  const [selectedSpecialty, setSelectedSpecialty] = useState(() =>
+    speciality ? decodeURIComponent(speciality) : "All"
+  );
   const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,14 +33,6 @@ const Doctor = () => {
 
     fetchDoctors();
   }, []);
-
-  useEffect(() => {
-    if (speciality) {
-      setSelectedSpecialty(decodeURIComponent(speciality));
-    } else {
-      setSelectedSpecialty("All");
-    }
-  }, [speciality]);
 
   const specialties = [
     "All",
@@ -140,7 +134,7 @@ const Doctor = () => {
                 {doctor.specialization}
               </p>
 
-              <Link to={`/MyAppointment/${doctor.id}`}>
+              <Link to={`/appointment/${doctor.id}`}>
                 <button className="mt-5 bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition duration-300">
                   Book Appointment
                 </button>

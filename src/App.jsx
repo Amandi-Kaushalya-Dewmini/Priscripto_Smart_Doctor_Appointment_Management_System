@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Navbar from "./components/Navbar";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Footer from "./components/Footer";
@@ -10,7 +11,6 @@ import Contact from "./pages/Contact";
 import Doctor from "./pages/Doctor";
 import MyAppointment from "./pages/MyAppointment";
 import MyProfile from "./pages/MyProfile";
-import Appointment from "./pages/MyAppointment";
 import SpecialityMenu from "./components/SpecialityMenu";
 import Bottom_Banner from "./components/Bottom_Banner";
 import CreateAccount from "./pages/CreateAccount";
@@ -32,6 +32,7 @@ import BranchDetails from "./pages/admin/BranchDetails";
 import AttendancePage from "./pages/admin/AttendancePage";
 import BookingsPage from "./pages/admin/BookingsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
+import AdminProfile from "./pages/admin/AdminProfile";
 
 const App = () => {
 
@@ -39,6 +40,26 @@ const App = () => {
 
   // Check Admin Pages
   const isAdminPage = location.pathname.startsWith("/admin");
+
+  useEffect(() => {
+    const applySavedTheme = () => {
+      try {
+        const savedPrefs = JSON.parse(localStorage.getItem("priscripto_admin_prefs") || "{}");
+        document.documentElement.classList.toggle("priscripto-dark", Boolean(savedPrefs.darkMode));
+      } catch {
+        document.documentElement.classList.remove("priscripto-dark");
+      }
+    };
+
+    applySavedTheme();
+    window.addEventListener("storage", applySavedTheme);
+    window.addEventListener("priscripto:prefs-updated", applySavedTheme);
+
+    return () => {
+      window.removeEventListener("storage", applySavedTheme);
+      window.removeEventListener("priscripto:prefs-updated", applySavedTheme);
+    };
+  }, []);
 
   return (
     <div>
@@ -60,27 +81,32 @@ const App = () => {
           <Route path="/Doctor/:speciality" element={<Doctor />} />
           <Route path="/MyAppointment" element={<MyAppointment />} />
           <Route path="/MyProfile" element={<MyProfile />} />
-          <Route path="/MyAppointment/:docid" element={<Appointment />} />
+          <Route path="/MyAppointment/:docid" element={<MyAppointment />} />
           <Route path="/SpecialityMenu" element={<SpecialityMenu />} />
           <Route path="/Bottom_Banner" element={<Bottom_Banner />} />
           <Route path="/CreateAccount" element={<CreateAccount />} />
           <Route path="/ViewCanceling" element={<ViewCanceling />} />
           <Route path="/BookAppointment" element={<BookAppointment />} />
+          <Route path="/BookAppointment/:doctorId" element={<BookAppointment />} />
+          <Route path="/appointment" element={<BookAppointment />} />
+          <Route path="/appointment/:doctorId" element={<BookAppointment />} />
           <Route path="/Reschedule" element={<Reschedule />} />
           <Route path="/OurBranches" element={<OurBranches />} />
           <Route path="/DoctorProfile" element={<DoctorProfile />} />
           <Route path="/FeedBack" element={<FeedBack />} />
           <Route path="/Payment" element={<Payment />} />
           <Route path="/DoctorCalendarUI" element={<DoctorCalendarUI />} />
-          {/* Admin Route */}
+          {/* Admin Routes */}
+          <Route path="/admin/dashboard" element={<Dashboard />} />
           <Route path="/admin/Dashboard" element={<Dashboard />} />
           <Route path="/admin/ManageUsers" element={<ManageUsers />} />
           <Route path="/admin/AdminBranchPage" element={<AdminBranchPage />} />
           <Route path="/admin/AddBranchForm" element={<AddBranchForm />} />
-          <Route path="/admin/BranchDetails" element={<BranchDetails />} /> 
+          <Route path="/admin/BranchDetails" element={<BranchDetails />} />
           <Route path="/admin/AttendancePage" element={<AttendancePage />} />
           <Route path="/admin/BookingsPage" element={<BookingsPage />} />
           <Route path="/admin/SettingsPage" element={<SettingsPage />} />
+          <Route path="/admin/AdminProfile" element={<AdminProfile />} />
         </Routes>
 
 

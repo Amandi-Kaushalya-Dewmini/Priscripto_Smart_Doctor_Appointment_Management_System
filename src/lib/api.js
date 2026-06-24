@@ -1,24 +1,52 @@
 import { supabase } from './supabase'
 
-// ── AUDIT ─────────────────────────────────────────────────────────
-export async function logAudit({ action, target_table, target_id, actor_role = 'user', details = {} }) {
-  const { error } = await supabase
-    .from('audit_logs')
-    .insert({ action, target_table, target_id, actor_role, details })
-  if (error) console.warn('Audit log failed:', error.message)
+// ── ADMIN ─────────────────────────────────────────────────────────
+/** Get the currently logged-in admin's profile */
+export async function getCurrentAdminProfile() {
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  if (authError || !user) throw new Error('Not authenticated')
+  const { data, error } = await supabase
+    .from('admin')
+    .select('*')
+    .eq('auth_id', user.id)
+    .single()
+  if (error) throw error
+  return { ...data, authUser: user }
 }
 
-export async function getAuditLogs(limit = 20) {
+/** Fetch all admin profiles */
+export async function getAdmins() {
   const { data, error } = await supabase
-    .from('audit_logs')
+    .from('admin')
     .select('*')
-    .order('created_at', { ascending: false })
-    .limit(limit)
+    .order('register_date', { ascending: false })
   if (error) throw error
   return data
 }
 
+/** Update an admin profile by id */
+export async function updateAdmin(id, updates) {
+  const { data, error } = await supabase
+    .from('admin')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+/** Delete an admin by id */
+export async function deleteAdmin(id) {
+  const { error } = await supabase
+    .from('admin')
+    .delete()
+    .eq('id', id)
+  if (error) throw error
+}
+
 // ── DOCTORS ───────────────────────────────────────────────────────
+/** Get a doctor by their auth_id */
 export async function getDoctorByUserId(authId) {
   console.debug('getDoctorByUserId', { authId })
   const { data, error } = await supabase
@@ -26,28 +54,35 @@ export async function getDoctorByUserId(authId) {
     .select('*')
     .eq('auth_id', authId)
     .single()
-
   if (error) {
     console.error('getDoctorByUserId error', { authId, error })
     throw error
   }
-
   return data
 }
 
+/** Fetch all doctors */
+export async function getDoctors() {
+  const { data, error } = await supabase
+    .from('doctors')
+    .select('*')
+    .order('join_date', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+/** Fetch single doctor by id */
 export async function getDoctorById(id) {
   const { data, error } = await supabase
     .from('doctors')
     .select('*')
     .eq('id', id)
     .single()
-  if (error) {
-    console.error('getDoctorById error', { id, error })
-    throw error
-  }
+  if (error) { console.error('getDoctorById error', { id, error }); throw error }
   return data
 }
 
+/** Update doctor profile */
 export async function updateDoctor(id, updates) {
   const { data, error } = await supabase
     .from('doctors')
@@ -56,10 +91,10 @@ export async function updateDoctor(id, updates) {
     .select()
     .single()
   if (error) throw error
-  await logAudit({ action: 'UPDATE_DOCTOR', target_table: 'doctors', target_id: id, details: updates })
   return data
 }
 
+/** Create new doctor */
 export async function createDoctor(doctor) {
   const { data, error } = await supabase
     .from('doctors')
@@ -67,23 +102,34 @@ export async function createDoctor(doctor) {
     .select()
     .single()
   if (error) throw error
-  await logAudit({ action: 'CREATE_DOCTOR', target_table: 'doctors', target_id: data.id })
   return data
 }
 
+/** Delete a doctor by id */
+export async function deleteDoctor(id) {
+  const { error } = await supabase
+    .from('doctors')
+    .delete()
+    .eq('id', id)
+  if (error) throw error
+}
+
 // ── PATIENTS ──────────────────────────────────────────────────────
+// NOTE: table is 'patient' (singular) in this database
+/** Fetch all patients */
 export async function getPatients() {
   const { data, error } = await supabase
-    .from('patients')
+    .from('patient')
     .select('*')
-    .order('created_at', { ascending: false })
+    .order('registration_date', { ascending: false })
   if (error) throw error
   return data
 }
 
+/** Fetch single patient by id */
 export async function getPatientById(id) {
   const { data, error } = await supabase
-    .from('patients')
+    .from('patient')
     .select('*')
     .eq('id', id)
     .single()
@@ -91,30 +137,98 @@ export async function getPatientById(id) {
   return data
 }
 
+/** Update patient profile */
 export async function updatePatient(id, updates) {
   const { data, error } = await supabase
-    .from('patients')
+    .from('patient')
     .update(updates)
     .eq('id', id)
     .select()
     .single()
   if (error) throw error
-  await logAudit({ action: 'UPDATE_PATIENT', target_table: 'patients', target_id: id, details: updates })
   return data
 }
 
+/** Create new patient */
 export async function createPatient(patient) {
   const { data, error } = await supabase
-    .from('patients')
+    .from('patient')
     .insert(patient)
     .select()
     .single()
   if (error) throw error
-  await logAudit({ action: 'CREATE_PATIENT', target_table: 'patients', target_id: data.id })
   return data
 }
 
+/** Delete a patient by id */
+export async function deletePatient(id) {
+  const { error } = await supabase
+    .from('patient')
+    .delete()
+    .eq('id', id)
+  if (error) throw error
+}
+
+// ── BRANCHES ──────────────────────────────────────────────────────
+/** Fetch all branches */
+export async function getBranches() {
+  const { data, error } = await supabase
+    .from('branches')
+    .select('*')
+    .order('id', { ascending: true })
+  if (error) throw error
+  return data
+}
+
+/** Create a new branch */
+export async function createBranch(branch) {
+  const { data, error } = await supabase
+    .from('branches')
+    .insert(branch)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+/** Update a branch by id */
+export async function updateBranch(id, updates) {
+  const { data, error } = await supabase
+    .from('branches')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+/** Delete a branch by id */
+export async function deleteBranch(id) {
+  const { error } = await supabase
+    .from('branches')
+    .delete()
+    .eq('id', id)
+  if (error) throw error
+}
+
 // ── APPOINTMENTS ─────────────────────────────────────────────────
+/** Fetch appointments with related patient, doctor, and branch info (admin view) */
+export async function getAppointments(limit = 100) {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select(`
+      id, appointment_date, appointment_time, token_number, reason, status, created_at,
+      patient:patient_id ( id, full_name, email, phone ),
+      doctor:doctor_id ( id, full_name, specialization ),
+      branch:branch_id ( id, branch_name, city )
+    `)
+    .order('appointment_date', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  return data
+}
+
 export async function getAppointmentCountsByDate(startDate, endDate, doctorId = null, branchId = null) {
   let query = supabase
     .from('appointments')
@@ -123,18 +237,11 @@ export async function getAppointmentCountsByDate(startDate, endDate, doctorId = 
     .gte('appointment_date', startDate)
     .lt('appointment_date', endDate)
 
-  if (doctorId !== null) {
-    query = query.eq('doctor_id', doctorId)
-  }
-  if (branchId !== null) {
-    query = query.eq('branch_id', branchId)
-  }
+  if (doctorId !== null) query = query.eq('doctor_id', doctorId)
+  if (branchId !== null) query = query.eq('branch_id', branchId)
 
   const { data, error } = await query
-  if (error) {
-    console.error('getAppointmentCountsByDate error', error.message)
-    throw error
-  }
+  if (error) { console.error('getAppointmentCountsByDate error', error.message); throw error }
 
   return data.reduce((counts, appointment) => {
     const dateKey = appointment.appointment_date
@@ -152,12 +259,7 @@ export async function createAppointmentBooking(appointment) {
     .insert([appointment])
     .select()
     .single()
-
-  if (error) {
-    console.error('createAppointmentBooking error', error.message)
-    throw error
-  }
-
+  if (error) { console.error('createAppointmentBooking error', error.message); throw error }
   return data
 }
 
@@ -175,27 +277,13 @@ export async function createPayment({ appointmentId, patientId, amount, paymentM
     .select()
     .single()
 
-  if (error) {
-    console.error('createPayment error', error.message)
-    throw error
-  }
+  if (error) { console.error('createPayment error', error.message); throw error }
 
   const { error: appointmentError } = await supabase
     .from('appointments')
     .update({ status: 'confirmed' })
     .eq('id', appointmentId)
-
-  if (appointmentError) {
-    console.error('createPayment appointment update error', appointmentError.message)
-    throw appointmentError
-  }
-
-  await logAudit({
-    action: 'CREATE_PAYMENT',
-    target_table: 'payments',
-    target_id: data.id,
-    details: { appointment_id: appointmentId, amount, payment_method: paymentMethod },
-  })
+  if (appointmentError) { console.error('createPayment appointment update error', appointmentError.message); throw appointmentError }
 
   return data
 }
@@ -203,66 +291,47 @@ export async function createPayment({ appointmentId, patientId, amount, paymentM
 export async function rescheduleAppointment(appointmentId, { appointment_date, appointment_time }) {
   const { data, error } = await supabase
     .from('appointments')
-    .update({
-      appointment_date,
-      appointment_time,
-      status: 'rescheduled',
-    })
+    .update({ appointment_date, appointment_time, status: 'rescheduled' })
     .eq('id', appointmentId)
     .select()
     .single()
-
-  if (error) {
-    console.error('rescheduleAppointment error', error.message)
-    throw error
-  }
-
-  await logAudit({
-    action: 'RESCHEDULE_APPOINTMENT',
-    target_table: 'appointments',
-    target_id: appointmentId,
-    details: { appointment_date, appointment_time },
-  })
-
+  if (error) { console.error('rescheduleAppointment error', error.message); throw error }
   return data
 }
 
-// ── ADMINS ────────────────────────────────────────────────────────
-export async function getAdmins() {
+// ── ATTENDANCE ────────────────────────────────────────────────────
+/** Fetch attendance records with related info */
+export async function getAttendance(limit = 100) {
   const { data, error } = await supabase
-    .from('admins')
-    .select('*')
-    .order('created_at', { ascending: false })
+    .from('attendance')
+    .select(`
+      id, attendance_date, check_in_time, check_out_time, attendance_status, attendance_place,
+      doctor:doctor_id ( id, full_name, specialization ),
+      patient:patient_id ( id, full_name ),
+      branch:branch_id ( id, branch_name, city )
+    `)
+    .order('attendance_date', { ascending: false })
+    .limit(limit)
   if (error) throw error
-  return data
-}
-
-export async function updateAdmin(id, updates) {
-  const { data, error } = await supabase
-    .from('admins')
-    .update(updates)
-    .eq('id', id)
-    .select()
-    .single()
-  if (error) throw error
-  await logAudit({ action: 'UPDATE_ADMIN', target_table: 'admins', target_id: id })
   return data
 }
 
 // ── STATS ─────────────────────────────────────────────────────────
+/** Get dashboard stats for admin */
 export async function getDashboardStats() {
-  const [doctors, patients, admins, logs] = await Promise.all([
-    supabase.from('doctors').select('id',  { count: 'exact', head: true }),
-    supabase.from('patients').select('id', { count: 'exact', head: true }),
-    supabase.from('admins').select('id',   { count: 'exact', head: true }),
-    supabase.from('audit_logs')
-      .select('id', { count: 'exact', head: true })
-      .gte('created_at', new Date().toISOString().split('T')[0]),
+  const today = new Date().toISOString().split('T')[0]
+  const [doctors, patients, admins, branches, todayAppts] = await Promise.all([
+    supabase.from('doctors').select('id', { count: 'exact', head: true }),
+    supabase.from('patient').select('id', { count: 'exact', head: true }),
+    supabase.from('admin').select('id', { count: 'exact', head: true }),
+    supabase.from('branches').select('id', { count: 'exact', head: true }),
+    supabase.from('appointments').select('id', { count: 'exact', head: true }).gte('appointment_date', today),
   ])
   return {
-    doctors:      doctors.count  ?? 0,
-    patients:     patients.count ?? 0,
-    admins:       admins.count   ?? 0,
-    todayUpdates: logs.count     ?? 0,
+    doctors:           doctors.count           ?? 0,
+    patients:          patients.count          ?? 0,
+    admins:            admins.count            ?? 0,
+    branches:          branches.count          ?? 0,
+    todayAppointments: todayAppts.count        ?? 0,
   }
 }
