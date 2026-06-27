@@ -7,7 +7,8 @@ import {
   XCircle, AlertCircle, Loader2, RefreshCw,
   ChevronRight, Activity,
 } from "lucide-react";
-import { getDashboardStats, getAppointments } from "../../lib/api";
+import { getDashboardStats } from "../../lib/api";
+import { getAppointmentReports } from "../../lib/backendApi";
 import { supabase } from "../../lib/supabase";
 import Layout from "../../components/admin/Layout";
 
@@ -52,7 +53,7 @@ function Dashboard() {
       const [userRes, statsRes, apptsRes] = await Promise.allSettled([
         supabase.auth.getUser(),
         getDashboardStats(),
-        getAppointments(8),
+        getAppointmentReports(),
       ]);
 
       if (userRes.status === "fulfilled") {
@@ -65,7 +66,18 @@ function Dashboard() {
         }
       }
       if (statsRes.status === "fulfilled") setStats(statsRes.value);
-      if (apptsRes.status === "fulfilled") setAppointments(apptsRes.value || []);
+      if (apptsRes.status === "fulfilled") {
+        const rows = apptsRes.value.appointments || [];
+        setAppointments(rows.slice(0, 8).map((appt) => ({
+          id: appt._id || appt.bookingNumber,
+          status: appt.appointmentStatus || "pending",
+          appointment_date: appt.appointmentDate,
+          appointment_time: appt.appointmentTime,
+          bookingNumber: appt.bookingNumber,
+          patient: { full_name: appt.patientName || "Unknown Patient" },
+          doctor: { full_name: appt.doctorName || "Doctor", specialization: "" },
+        })));
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -156,6 +168,7 @@ function Dashboard() {
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-800 truncate">
+                          {appt.bookingNumber ? `${appt.bookingNumber} · ` : ""}
                           {appt.patient?.full_name || "Unknown Patient"}
                         </p>
                         <p className="text-xs text-gray-400 truncate">

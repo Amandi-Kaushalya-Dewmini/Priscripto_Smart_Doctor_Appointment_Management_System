@@ -21,6 +21,7 @@ import OurBranches from "./pages/OurBranches";
 import DoctorProfile from "./pages/DoctorProfile";
 import FeedBack from "./pages/FeedBack";
 import Payment from "./pages/Payment";
+import BookingSuccess from "./pages/BookingSuccess";
 import DoctorCalendarUI from "./components/DoctorCalendarUI";
 
 // Admin
@@ -33,6 +34,7 @@ import AttendancePage from "./pages/admin/AttendancePage";
 import BookingsPage from "./pages/admin/BookingsPage";
 import SettingsPage from "./pages/admin/SettingsPage";
 import AdminProfile from "./pages/admin/AdminProfile";
+import ReportsCenter from "./pages/admin/ReportsCenter";
 
 const App = () => {
 
@@ -95,6 +97,7 @@ const App = () => {
           <Route path="/DoctorProfile" element={<DoctorProfile />} />
           <Route path="/FeedBack" element={<FeedBack />} />
           <Route path="/Payment" element={<Payment />} />
+          <Route path="/booking-success" element={<BookingSuccess />} />
           <Route path="/DoctorCalendarUI" element={<DoctorCalendarUI />} />
           {/* Admin Routes */}
           <Route path="/admin/dashboard" element={<Dashboard />} />
@@ -107,6 +110,7 @@ const App = () => {
           <Route path="/admin/BookingsPage" element={<BookingsPage />} />
           <Route path="/admin/SettingsPage" element={<SettingsPage />} />
           <Route path="/admin/AdminProfile" element={<AdminProfile />} />
+          <Route path="/admin/Reports" element={<ReportsCenter />} />
         </Routes>
 
 

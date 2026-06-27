@@ -98,36 +98,29 @@ const BookAppointment = () => {
 
       const doc = doctors.find((d) => String(d.id) === String(activeDoctorId));
       const branch = branches.find((b) => String(b.id) === String(selectedBranchId));
+      const amount = doc ? Number(doc.consultation_fee || 0) : 2500;
 
-      // 2. Insert appointment
-      const { data, error: insertError } = await supabase
-        .from("appointments")
-        .insert([
-          {
-            patient_id: profile.id, // patient table PK
-            doctor_id: parseInt(activeDoctorId, 10),
-            branch_id: parseInt(selectedBranchId, 10),
-            appointment_date: appointmentDate,
-            appointment_time: appointmentTime,
-            reason: notes,
-            status: "pending",
-          },
-        ])
-        .select()
-        .single();
+      const bookingDraft = {
+        patientId: profile.id,
+        patientName: profile.full_name || user.user_metadata?.full_name || "Patient",
+        patientEmail: profile.email || user.email || "",
+        patientPhone: profile.phone || "",
+        doctorId: activeDoctorId,
+        doctorName: doc ? doc.full_name : "Doctor",
+        doctorEmail: doc?.email || "",
+        specialization: doc?.specialization || "",
+        branchId: selectedBranchId,
+        branchName: branch ? branch.branch_name : "Branch",
+        date: appointmentDate,
+        time: appointmentTime,
+        amount,
+        notes,
+      };
 
-      if (insertError) throw insertError;
+      sessionStorage.setItem("priscripto_pending_booking", JSON.stringify(bookingDraft));
 
-      // 3. Navigate to Payment page with dynamic state
-      navigate("/payment", {
-        state: {
-          doctorName: doc ? doc.full_name : "Doctor",
-          branchName: branch ? branch.branch_name : "Branch",
-          date: appointmentDate,
-          time: appointmentTime,
-          fee: doc ? doc.consultation_fee : 2500,
-          appointmentId: data.id,
-        },
+      navigate("/Payment", {
+        state: bookingDraft,
       });
     } catch (err) {
       console.error("Failed to book appointment:", err);

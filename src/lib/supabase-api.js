@@ -1,10 +1,13 @@
 // ================================================================
-// src/lib/supabase.js
-// Supabase client setup
+// DEPRECATED — DO NOT USE
+// This file is a legacy scaffold and is NOT imported anywhere.
+// All Supabase operations are in:
+//   src/lib/supabase.js  — client setup
+//   src/lib/api.js       — all DB functions
 // ================================================================
 import { createClient } from '@supabase/supabase-js'
 
-const SUPABASE_URL  = import.meta.env.VITE_SUPABASE_URL
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const SUPABASE_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY
 
 if (!SUPABASE_URL || !SUPABASE_ANON) {
@@ -178,9 +181,9 @@ export async function getDashboardStats() {
       .gte('created_at', new Date().toISOString().split('T')[0])
   ])
   return {
-    doctors:  doctors.count  ?? 0,
+    doctors: doctors.count ?? 0,
     patients: patients.count ?? 0,
-    admins:   admins.count   ?? 0,
+    admins: admins.count ?? 0,
     todayUpdates: logs.count ?? 0,
   }
 }

@@ -7,6 +7,7 @@ import { rescheduleAppointment } from "../lib/api";
 const Reschedule = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  // appointmentId is a Supabase UUID (passed from ViewCanceling)
   const appointmentId = location.state?.appointmentId || null;
 
   const [appointmentDate, setAppointmentDate] = useState("");
@@ -40,6 +41,7 @@ const Reschedule = () => {
         throw new Error("Only patients can reschedule appointments.");
       }
 
+      // rescheduleAppointment in api.js updates Supabase directly
       await rescheduleAppointment(appointmentId, {
         appointment_date: appointmentDate,
         appointment_time: appointmentTime,
@@ -57,8 +59,6 @@ const Reschedule = () => {
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">
-
-      {/* Heading */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -74,21 +74,27 @@ const Reschedule = () => {
         </p>
       </motion.div>
 
-      {/* Form Card */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
         className="max-w-md mx-auto bg-white p-8 rounded-2xl shadow-xl"
       >
-
         <h2 className="text-2xl font-bold mb-6 text-gray-800 text-center">
           Reschedule Your Appointment
         </h2>
 
-        <form className="space-y-5" onSubmit={handleSubmit}>
+        {!appointmentId && (
+          <div className="mb-5 text-center text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm">
+            No appointment selected. Please go to{" "}
+            <a href="/ViewCanceling" className="underline font-medium">
+              My Appointments
+            </a>{" "}
+            and click Reschedule.
+          </div>
+        )}
 
-          {/* Date */}
+        <form className="space-y-5" onSubmit={handleSubmit}>
           <div>
             <label className="block text-gray-700 font-medium mb-2">
               New Appointment Date
@@ -98,12 +104,12 @@ const Reschedule = () => {
               type="date"
               required
               value={appointmentDate}
+              min={new Date().toISOString().split("T")[0]}
               onChange={(e) => setAppointmentDate(e.target.value)}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          {/* Time */}
           <div>
             <label className="block text-gray-700 font-medium mb-2">
               New Appointment Time
@@ -118,17 +124,15 @@ const Reschedule = () => {
             />
           </div>
 
-          {/* Button */}
           <div className="text-center">
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !appointmentId}
               className="w-full bg-blue-600 text-white px-5 py-3 rounded-lg font-medium transition duration-300 hover:bg-blue-700 disabled:bg-gray-400"
             >
               {submitting ? "Rescheduling..." : "Reschedule Appointment"}
             </button>
           </div>
-
         </form>
       </motion.div>
     </div>

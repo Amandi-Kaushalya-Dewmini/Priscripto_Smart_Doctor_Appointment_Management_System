@@ -343,13 +343,20 @@ const Navbar = () => {
                       <>
                         <button onClick={() => { navigate(role === "admin" ? "/admin/AdminProfile" : "/DoctorProfile"); setMenuOpen(false); }}
                           className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2">
-                          <LayoutDashboard size={16} className="text-gray-400" /> My Profile
+                          <LayoutDashboard size={16} className="text-gray-400" /> {role === "admin" ? "View Profile" : "My Profile"}
                         </button>
 
                         <button onClick={() => { navigate(role === "admin" ? "/admin/Dashboard" : "/DoctorProfile"); setMenuOpen(false); }}
                           className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2">
                           <LayoutDashboard size={16} className="text-gray-400" /> Dashboard
                         </button>
+
+                        {role === "admin" && (
+                          <button onClick={() => { navigate("/admin/SettingsPage"); setMenuOpen(false); }}
+                            className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 flex items-center gap-2">
+                            <LayoutDashboard size={16} className="text-gray-400" /> Settings
+                          </button>
+                        )}
                       </>
                     )}
                     <div className="border-t border-gray-100 mt-1 pt-1">

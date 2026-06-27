@@ -113,10 +113,10 @@ const SettingsPage = () => {
         </div>
 
         {/* Info banner */}
-        <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-5 py-4 mb-8 text-sm text-blue-700">
+       {/* <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-5 py-4 mb-8 text-sm text-blue-700">
           <Info size={16} className="flex-shrink-0 mt-0.5" />
-          <p>Settings are persisted locally in your browser storage. Full profile syncing requires backend table integration.</p>
-        </div>
+           <p>Settings are persisted locally in your browser storage. Full profile syncing requires backend table integration.</p> 
+        </div>*/}
 
         {error && (
           <div className="bg-red-50 border border-red-100 rounded-2xl px-5 py-3 mb-6 text-sm font-medium text-red-600">

@@ -335,3 +335,32 @@ export async function getDashboardStats() {
     todayAppointments: todayAppts.count        ?? 0,
   }
 }
+
+// ── PATIENT-FACING APPOINTMENTS ──────────────────────────────────
+/** Fetch all appointments for a specific patient (with doctor/branch info) */
+export async function getPatientAppointments(patientId) {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select(`
+      id, appointment_date, appointment_time, token_number, reason, status, created_at,
+      doctor:doctor_id ( id, full_name, specialization ),
+      branch:branch_id ( id, branch_name, city ),
+      payment:payments ( payment_method, payment_status, amount )
+    `)
+    .eq('patient_id', patientId)
+    .order('appointment_date', { ascending: false })
+  if (error) { console.error('getPatientAppointments error', error.message); throw error }
+  return data || []
+}
+
+/** Cancel an appointment by ID (sets status to cancelled) */
+export async function cancelAppointmentById(appointmentId) {
+  const { data, error } = await supabase
+    .from('appointments')
+    .update({ status: 'cancelled' })
+    .eq('id', appointmentId)
+    .select()
+    .single()
+  if (error) { console.error('cancelAppointmentById error', error.message); throw error }
+  return data
+}

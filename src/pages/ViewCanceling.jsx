@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { formatDoctorName } from "../lib/formatters";
-import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
+import { getPatientAppointments, cancelAppointmentById } from "../lib/api";
 
-const MyAppointment = () => {
+const ViewCanceling = () => {
+  const navigate = useNavigate();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,33 +22,26 @@ const MyAppointment = () => {
         return;
       }
 
-      const { data, error: queryError } = await supabase
-        .from("appointments")
-        .select(`
-          id,
-          appointment_date,
-          appointment_time,
-          status,
-          reason,
-          doctors ( full_name, specialization ),
-          branches ( branch_name )
-        `)
-        .eq("patient_id", profile.id)
-        .order("appointment_date", { ascending: false });
+      const rows = await getPatientAppointments(profile.id);
 
-      if (queryError) throw queryError;
-
-      const formatted = (data || []).map((a) => ({
-        id: a.id,
-        doctor: a.doctors?.full_name || "Unknown Doctor",
-        specialty: a.doctors?.specialization || "",
-        branch: a.branches?.branch_name || "",
-        date: a.appointment_date || "",
-        time: a.appointment_time || "",
-        status: a.status
-          ? a.status.charAt(0).toUpperCase() + a.status.slice(1)
-          : "Pending",
-      }));
+      const formatted = (rows || []).map((a) => {
+        // payments is returned as an array (one-to-many relation in Supabase)
+        const payment = Array.isArray(a.payment) ? a.payment[0] : a.payment;
+        return {
+          id: a.id,
+          doctor: a.doctor?.full_name || "Unknown Doctor",
+          specialization: a.doctor?.specialization || "",
+          branch: a.branch?.branch_name || "",
+          date: a.appointment_date
+            ? new Date(a.appointment_date).toLocaleDateString()
+            : "",
+          time: a.appointment_time || "",
+          paymentMethod: payment?.payment_method || "",
+          paymentStatus: payment?.payment_status || "",
+          status: a.status || "pending",
+          reason: a.reason || "",
+        };
+      });
 
       setAppointments(formatted);
     } catch (err) {
@@ -62,22 +56,13 @@ const MyAppointment = () => {
     fetchAppointments();
   }, []);
 
-  // Cancel Appointment — persists to database
   const handleCancel = async (id) => {
     if (!window.confirm("Are you sure you want to cancel this appointment?")) return;
 
     try {
-      const { error } = await supabase
-        .from("appointments")
-        .update({ status: "cancelled" })
-        .eq("id", id);
-
-      if (error) throw error;
-
+      await cancelAppointmentById(id);
       setAppointments((prev) =>
-        prev.map((a) =>
-          a.id === id ? { ...a, status: "Cancelled" } : a
-        )
+        prev.map((a) => (a.id === id ? { ...a, status: "cancelled" } : a))
       );
     } catch (err) {
       console.error("Failed to cancel appointment:", err);
@@ -85,26 +70,12 @@ const MyAppointment = () => {
     }
   };
 
-  // Reschedule Appointment — navigates to reschedule page
   const handleReschedule = (id) => {
-    const newDate = prompt("Enter new appointment date (YYYY-MM-DD):");
-    const newTime = prompt("Enter new appointment time (HH:MM):");
-
-    if (newDate && newTime) {
-      setAppointments((prev) =>
-        prev.map((a) =>
-          a.id === id
-            ? { ...a, date: newDate, time: newTime, status: "Rescheduled" }
-            : a
-        )
-      );
-    }
+    navigate("/Reschedule", { state: { appointmentId: id } });
   };
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">
-
-      {/* Heading */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -119,7 +90,6 @@ const MyAppointment = () => {
         </p>
       </motion.div>
 
-      {/* Loading / Error States */}
       {loading && (
         <p className="text-center mt-16 text-gray-500 animate-pulse">
           Loading your appointments...
@@ -140,10 +110,8 @@ const MyAppointment = () => {
         </p>
       )}
 
-      {/* Appointment Cards */}
       {!loading && !error && appointments.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
-
           {appointments.map((appointment, index) => (
             <motion.div
               key={appointment.id}
@@ -152,79 +120,96 @@ const MyAppointment = () => {
               transition={{ delay: index * 0.2 }}
               className="bg-white rounded-2xl shadow-lg p-6"
             >
-
               <h2 className="text-2xl font-bold text-gray-800">
                 {formatDoctorName(appointment.doctor)}
               </h2>
-
-              <p className="text-blue-600 font-medium mt-2">
-                {appointment.specialty}
-              </p>
+              {appointment.specialization && (
+                <p className="text-blue-500 text-sm mt-1">{appointment.specialization}</p>
+              )}
 
               <div className="mt-4 space-y-2 text-gray-600">
                 {appointment.branch && (
                   <p>
-                    <span className="font-semibold">Branch:</span>{" "}
-                    {appointment.branch}
+                    <span className="font-semibold">Branch:</span> {appointment.branch}
+                  </p>
+                )}
+                <p>
+                  <span className="font-semibold">Date:</span> {appointment.date}
+                </p>
+
+                <p>
+                  <span className="font-semibold">Time:</span> {appointment.time}
+                </p>
+
+                {appointment.paymentMethod && (
+                  <p>
+                    <span className="font-semibold">Payment Method:</span>{" "}
+                    <span className="capitalize">{appointment.paymentMethod}</span>
                   </p>
                 )}
 
-                <p>
-                  <span className="font-semibold">Date:</span>{" "}
-                  {appointment.date}
-                </p>
-
-                <p>
-                  <span className="font-semibold">Time:</span>{" "}
-                  {appointment.time}
-                </p>
+                {appointment.paymentStatus && (
+                  <p>
+                    <span className="font-semibold">Payment Status:</span>{" "}
+                    <span className="capitalize">{appointment.paymentStatus}</span>
+                  </p>
+                )}
 
                 <p>
                   <span className="font-semibold">Status:</span>{" "}
                   <span
                     className={`font-semibold ${
-                      appointment.status === "Cancelled"
+                      appointment.status === "cancelled"
                         ? "text-red-500"
-                        : appointment.status === "Rescheduled"
+                        : appointment.status === "rescheduled"
                         ? "text-yellow-500"
-                        : "text-green-500"
+                        : appointment.status === "completed"
+                        ? "text-green-500"
+                        : appointment.status === "confirmed"
+                        ? "text-blue-500"
+                        : "text-gray-500"
                     }`}
                   >
                     {appointment.status}
                   </span>
                 </p>
+
+                {appointment.reason && (
+                  <p>
+                    <span className="font-semibold">Reason:</span> {appointment.reason}
+                  </p>
+                )}
               </div>
 
-              {/* Buttons */}
               <div className="flex gap-4 mt-6">
-
                 <button
                   onClick={() => handleCancel(appointment.id)}
-                  disabled={appointment.status === "Cancelled"}
+                  disabled={
+                    appointment.status === "cancelled" ||
+                    appointment.status === "completed"
+                  }
                   className="bg-red-500 text-white px-5 py-2 rounded-lg hover:bg-red-700 transition duration-300 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Cancel
                 </button>
 
-              <Link
-                to="/Reschedule"
-                state={{ appointmentId: appointment.id }}
-              >
                 <button
-                  className="bg-yellow-500 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 transition duration-300"
-                  >
+                  onClick={() => handleReschedule(appointment.id)}
+                  disabled={
+                    appointment.status === "cancelled" ||
+                    appointment.status === "completed"
+                  }
+                  className="bg-yellow-500 text-white px-5 py-2 rounded-lg hover:bg-yellow-700 transition duration-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
                   Reschedule
                 </button>
-              </Link>
               </div>
-
             </motion.div>
           ))}
-
         </div>
       )}
     </div>
   );
 };
 
-export default MyAppointment;
+export default ViewCanceling;
