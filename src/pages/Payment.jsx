@@ -2,8 +2,8 @@ import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../lib/auth";
-import { confirmOnlinePayment, createAppointmentBooking } from "../lib/backendApi";
-//import { createAppointmentBooking, createPayment } from "../lib/api";
+import { createAppointmentBooking, createPayment } from "../lib/api";
+import { sendConfirmationEmail, sendDoctorNotification, sendPaymentReceipt } from "../lib/emailService";
 
 function Payment() {
   const navigate = useNavigate();
@@ -72,6 +72,50 @@ function Payment() {
         cardLast4: null,
       });
 
+       // Step 3: Fire email notifications (fire-and-forget — non-blocking)
+      const patientEmail = profile.email || user.email || "";
+      const patientName  = profile.full_name || user.email || "Patient";
+
+      // 3a. Appointment confirmation to patient
+      sendConfirmationEmail({
+        appointmentId: appointment.id,
+        patientEmail,
+        patientName,
+        doctorName,
+        date: bookingDetails.date,
+        time: bookingDetails.time,
+        department: bookingDetails.department || "",
+        branch: bookingDetails.branchName || "",
+      });
+
+      // 3b. Doctor notification
+      if (bookingDetails.doctorEmail) {
+        sendDoctorNotification({
+          appointmentId: appointment.id,
+          doctorEmail: bookingDetails.doctorEmail,
+          doctorName,
+          patientName,
+          date: bookingDetails.date,
+          time: bookingDetails.time,
+          reason: bookingDetails.notes || "",
+        });
+      }
+
+      // 3c. Payment receipt to patient
+      if (paymentMethod !== "cash") {
+        sendPaymentReceipt({
+          appointmentId: appointment.id,
+          patientEmail,
+          patientName,
+          doctorName,
+          date: bookingDetails.date,
+          time: bookingDetails.time,
+          amount: Number(amount),
+          paymentMethod,
+          paymentStatus,
+        });
+      }
+      
       const successState = {
         bookingNumber: `APT-${appointment.id?.slice(-6)?.toUpperCase() || "XXXXXX"}`,
         doctorName: doctorName,

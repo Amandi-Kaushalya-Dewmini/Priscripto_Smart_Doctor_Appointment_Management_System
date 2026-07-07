@@ -5,13 +5,57 @@ import {
   Stethoscope, Users, Building2, CalendarDays,
   Shield, TrendingUp, Clock, CheckCircle,
   XCircle, AlertCircle, Loader2, RefreshCw,
-  ChevronRight, Activity,
+ Activity, BarChart3, PieChart, LineChart,
 } from "lucide-react";
-import { getDashboardStats } from "../../lib/api";
-import { getAppointmentReports } from "../../lib/backendApi";
+import {
+  Chart as ChartJS,
+  CategoryScale, LinearScale, PointElement, LineElement,
+  BarElement, ArcElement, Title, Tooltip, Legend, Filler,
+} from "chart.js";
+import { Line, Bar, Pie, Doughnut } from "react-chartjs-2";
+
+import { getDashboardStats, getAppointmentsAdmin } from "../../lib/api";
+import {
+  getMonthlyAppointments,
+  getAppointmentStatusDistribution,
+  getMonthlyRevenue,
+  getTopDoctorsAnalytics,
+  getDepartmentAppointments,
+  getMonthlyPatientRegistrations,
+} from "../../lib/api";
 import { supabase } from "../../lib/supabase";
 import Layout from "../../components/admin/Layout";
-
+/* ── Register Chart.js components ── */
+ChartJS.register(
+  CategoryScale, LinearScale, PointElement, LineElement,
+  BarElement, ArcElement, Title, Tooltip, Legend, Filler
+);
+/* ── Shared chart.js options ── */
+const baseOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { labels: { font: { size: 12, family: "'Inter', sans-serif" }, padding: 16 } },
+    tooltip: { padding: 10, cornerRadius: 8, titleFont: { size: 13 }, bodyFont: { size: 12 } },
+  },
+  scales: {},
+};
+const lineScales = {
+  x: { grid: { display: false }, ticks: { color: "#9ca3af", font: { size: 11 } } },
+  y: { grid: { color: "#f3f4f6" }, ticks: { color: "#9ca3af", font: { size: 11 } } },
+};
+/* ── MONTH helpers ── */
+const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function padMonths(data, valueKey) {
+  // data: [{month: "YYYY-MM", <valueKey>: n}] → 12-element array aligned to current year
+  const year = new Date().getFullYear();
+  const result = Array(12).fill(0);
+  (data || []).forEach((r) => {
+    const [y, m] = (r.month || "").split("-");
+    if (Number(y) === year) result[Number(m) - 1] = Number(r[valueKey] || 0);
+  });
+  return result;
+}
 /* ── animation variant ── */
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 24 },
@@ -20,10 +64,10 @@ const fadeUp = (delay = 0) => ({
 
 /* ── stat card config ── */
 const STATS = [
-  { key: "doctors",           label: "Total Doctors",      Icon: Stethoscope, gradient: "from-blue-500 to-blue-600",     badge: "bg-blue-100 text-blue-600"   },
-  { key: "patients",          label: "Patients",           Icon: Users,       gradient: "from-emerald-500 to-emerald-600",badge: "bg-emerald-100 text-emerald-600" },
-  { key: "branches",          label: "Branches",           Icon: Building2,   gradient: "from-violet-500 to-violet-600",  badge: "bg-violet-100 text-violet-600"  },
-  { key: "todayAppointments", label: "Today's Bookings",   Icon: CalendarDays,gradient: "from-amber-500 to-amber-600",   badge: "bg-amber-100 text-amber-600"    },
+{ key: "doctors",           label: "Total Doctors",    Icon: Stethoscope, gradient: "from-blue-500 to-blue-600"    },
+  { key: "patients",          label: "Patients",         Icon: Users,       gradient: "from-emerald-500 to-emerald-600" },
+  { key: "branches",          label: "Branches",         Icon: Building2,   gradient: "from-violet-500 to-violet-600"  },
+  { key: "todayAppointments", label: "Today's Bookings", Icon: CalendarDays,gradient: "from-amber-500 to-amber-600"   },
 ];
 
 /* ── appointment status helpers ── */
@@ -37,13 +81,22 @@ const getStatus = (s) => statusMap[s?.toLowerCase()] || { label: s, color: "bg-g
 
 /* ══════════════════════════════════════════════════════════════════ */
 function Dashboard() {
-  const [stats,        setStats]        = useState(null);
-  const [appointments, setAppointments] = useState([]);
-  const [adminName,    setAdminName]    = useState("");
-  const [loading,      setLoading]      = useState(true);
-  const [error,        setError]        = useState(null);
+  const [stats,         setStats]        = useState(null);
+  const [appointments,  setAppointments] = useState([]);
+  const [adminName,     setAdminName]    = useState("");
+  const [loading,       setLoading]      = useState(true);
+  const [chartsLoading, setChartsLoading]= useState(true);
+  const [error,         setError]        = useState(null);
 
-  useEffect(() => { load(); }, []);
+ /* ── Chart data state ── */
+  const [monthlyAppts,   setMonthlyAppts]   = useState([]);
+  const [statusDist,     setStatusDist]     = useState([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
+  const [topDoctors,     setTopDoctors]     = useState([]);
+  const [deptAppts,      setDeptAppts]      = useState([]);
+  const [monthlyRegs,    setMonthlyRegs]    = useState([]);
+  useEffect(() => { load(); loadCharts(); }, []);
+
 
   const load = async () => {
     try {
@@ -53,13 +106,12 @@ function Dashboard() {
       const [userRes, statsRes, apptsRes] = await Promise.allSettled([
         supabase.auth.getUser(),
         getDashboardStats(),
-        getAppointmentReports(),
+        getAppointmentsAdmin(8),
       ]);
 
       if (userRes.status === "fulfilled") {
         const user = userRes.value.data?.user;
         if (user) {
-          // Try fetching admin name from admin table
           const { data: adminRow } = await supabase
             .from("admin").select("full_name").eq("auth_id", user.id).single();
           setAdminName(adminRow?.full_name || user.user_metadata?.full_name || "Admin");
@@ -85,6 +137,117 @@ function Dashboard() {
     }
   };
 
+   const loadCharts = async () => {
+    try {
+      setChartsLoading(true);
+      const [ma, sd, mr, td, da, mr2] = await Promise.allSettled([
+        getMonthlyAppointments(),
+        getAppointmentStatusDistribution(),
+        getMonthlyRevenue(),
+        getTopDoctorsAnalytics(),
+        getDepartmentAppointments(),
+        getMonthlyPatientRegistrations(),
+      ]);
+      if (ma.status  === "fulfilled") setMonthlyAppts(ma.value);
+      if (sd.status  === "fulfilled") setStatusDist(sd.value);
+      if (mr.status  === "fulfilled") setMonthlyRevenue(mr.value);
+      if (td.status  === "fulfilled") setTopDoctors(td.value);
+      if (da.status  === "fulfilled") setDeptAppts(da.value);
+      if (mr2.status === "fulfilled") setMonthlyRegs(mr2.value);
+    } catch (e) {
+      console.error("Chart data load error:", e);
+    } finally {
+      setChartsLoading(false);
+    }
+  };
+  /* ─────────── Chart datasets ─────────── */
+  // 1. Monthly Appointments — Line
+  const monthlyApptsData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "Appointments",
+      data: padMonths(monthlyAppts, "count"),
+      fill: true,
+      tension: 0.4,
+      borderColor: "#3b82f6",
+      backgroundColor: "rgba(59,130,246,0.12)",
+      pointBackgroundColor: "#3b82f6",
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }],
+  };
+  // 2. Status Distribution — Pie
+  const statusColors = { pending: "#f59e0b", confirmed: "#10b981", completed: "#3b82f6", cancelled: "#ef4444" };
+  const statusLabels = statusDist.map(s => s.status?.charAt(0).toUpperCase() + s.status?.slice(1));
+  const statusData = {
+    labels: statusLabels,
+    datasets: [{
+      data: statusDist.map(s => s.count),
+      backgroundColor: statusDist.map(s => statusColors[s.status?.toLowerCase()] || "#8b5cf6"),
+      borderWidth: 2,
+      borderColor: "#fff",
+      hoverOffset: 6,
+    }],
+  };
+  // 3. Monthly Revenue — Bar
+  const monthlyRevData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "Revenue ($)",
+      data: padMonths(monthlyRevenue, "revenue"),
+      backgroundColor: "rgba(16,185,129,0.8)",
+      borderRadius: 8,
+      hoverBackgroundColor: "#10b981",
+    }],
+  };
+  // 4. Top Doctors — Horizontal Bar
+  const topDocsSorted = [...topDoctors].sort((a, b) => b.appointment_count - a.appointment_count).slice(0, 10);
+  const topDocsData = {
+    labels: topDocsSorted.map(d => d.full_name || `Doctor #${d.id}`),
+    datasets: [{
+      label: "Appointments",
+      data: topDocsSorted.map(d => d.appointment_count || 0),
+      backgroundColor: [
+        "rgba(59,130,246,0.8)", "rgba(139,92,246,0.8)", "rgba(16,185,129,0.8)",
+        "rgba(245,158,11,0.8)", "rgba(239,68,68,0.8)",  "rgba(20,184,166,0.8)",
+        "rgba(236,72,153,0.8)", "rgba(99,102,241,0.8)",  "rgba(251,146,60,0.8)",
+        "rgba(52,211,153,0.8)",
+      ],
+      borderRadius: 6,
+    }],
+  };
+  // 5. Department — Doughnut
+  const deptColors = [
+    "#3b82f6","#8b5cf6","#10b981","#f59e0b","#ef4444",
+    "#14b8a6","#ec4899","#6366f1","#fb923c","#34d399",
+  ];
+  const deptData = {
+    labels: deptAppts.map(d => d.department || "General"),
+    datasets: [{
+      data: deptAppts.map(d => d.count),
+      backgroundColor: deptColors.slice(0, deptAppts.length),
+      borderWidth: 2,
+      borderColor: "#fff",
+      hoverOffset: 6,
+    }],
+  };
+  // 6. New Patient Registrations — Line
+  const monthlyRegsData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "New Patients",
+      data: padMonths(monthlyRegs, "count"),
+      fill: true,
+      tension: 0.4,
+      borderColor: "#8b5cf6",
+      backgroundColor: "rgba(139,92,246,0.12)",
+      pointBackgroundColor: "#8b5cf6",
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }],
+  };
+  /* ─────────── Render ─────────── */
+
   return (
     <Layout>
       {loading ? (
@@ -99,10 +262,10 @@ function Dashboard() {
           <button onClick={load} className="text-blue-600 text-sm underline">Retry</button>
         </div>
       ) : (
-        <motion.div initial="hidden" animate="show">
+        <motion.div initial="hidden" animate="show" className="p-8 max-w-7xl mx-auto space-y-8">
 
           {/* Welcome */}
-          <motion.div variants={fadeUp(0)} className="mb-8">
+          <motion.div variants={fadeUp(0)}>
             <h1 className="text-3xl font-bold text-gray-800">
               Good {getGreeting()}, <span className="text-blue-600">{adminName}</span> 👋
             </h1>
@@ -113,7 +276,7 @@ function Dashboard() {
           </motion.div>
 
           {/* Stat Cards */}
-          <motion.div variants={fadeUp(0.05)} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+            <motion.div variants={fadeUp(0.05)} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             {STATS.map(({ key, label, Icon, gradient }, i) => (
               <motion.div key={key}
                 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
@@ -136,8 +299,78 @@ function Dashboard() {
             ))}
           </motion.div>
 
+          {/* ── Analytics Charts ── */}
+          <motion.div variants={fadeUp(0.12)}>
+            <div className="flex items-center gap-2 mb-5">
+              <BarChart3 size={20} className="text-blue-600" />
+              <h2 className="text-xl font-bold text-gray-800">Analytics Overview</h2>
+              {chartsLoading && <Loader2 size={16} className="animate-spin text-gray-400 ml-2" />}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* 1. Monthly Appointments — Line */}
+              <ChartCard title="Monthly Appointments" subtitle="Bookings trend this year" icon={<LineChart size={16} />}>
+                <Line
+                  data={monthlyApptsData}
+                  options={{ ...baseOptions, scales: lineScales }}
+                />
+              </ChartCard>
+              {/* 2. Appointment Status Distribution — Pie */}
+              <ChartCard title="Appointment Status Distribution" subtitle="Current status breakdown" icon={<PieChart size={16} />}>
+                <Pie
+                  data={statusData}
+                  options={{ ...baseOptions, scales: {} }}
+                />
+              </ChartCard>
+              {/* 3. Revenue by Month — Bar */}
+              <ChartCard title="Revenue by Month" subtitle="Completed payments this year" icon={<BarChart3 size={16} />}>
+                <Bar
+                  data={monthlyRevData}
+                  options={{
+                    ...baseOptions,
+                    scales: lineScales,
+                    plugins: { ...baseOptions.plugins, legend: { display: false } }
+                  }}
+                />
+              </ChartCard>
+              {/* 4. Top Doctors by Appointments — Horizontal Bar */}
+              <ChartCard title="Top Doctors by Appointments" subtitle="Top 10 highest booked doctors" icon={<BarChart3 size={16} />}>
+                <Bar
+                  data={topDocsData}
+                  options={{
+                    ...baseOptions,
+                    indexAxis: "y",
+                    scales: {
+                      x: { grid: { color: "#f3f4f6" }, ticks: { color: "#9ca3af", font: { size: 11 } } },
+                      y: { grid: { display: false }, ticks: { color: "#374151", font: { size: 11 } } },
+                    },
+                    plugins: { ...baseOptions.plugins, legend: { display: false } },
+                  }}
+                />
+              </ChartCard>
+              {/* 5. Department-wise Appointments — Doughnut */}
+              <ChartCard title="Department-wise Appointments" subtitle="Bookings by specialization" icon={<PieChart size={16} />}>
+                <Doughnut
+                  data={deptData}
+                  options={{
+                    ...baseOptions,
+                    scales: {},
+                    cutout: "60%",
+                  }}
+                />
+              </ChartCard>
+              {/* 6. New Patient Registrations — Line */}
+              <ChartCard title="New Patient Registrations" subtitle="Patient growth per month" icon={<LineChart size={16} />}>
+                <Line
+                  data={monthlyRegsData}
+                  options={{ ...baseOptions, scales: lineScales }}
+                />
+              </ChartCard>
+            </div>
+          </motion.div>
+
+
           {/* Recent Appointments */}
-          <motion.div variants={fadeUp(0.2)} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+           <motion.div variants={fadeUp(0.25)} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-50">
               <div>
                 <h2 className="text-lg font-bold text-gray-800">Recent Appointments</h2>
@@ -201,6 +434,23 @@ function Dashboard() {
     </Layout>
   );
 }
+
+/* ── Chart card wrapper component ── */
+function ChartCard({ title, subtitle, icon, children }) {
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="text-blue-600">{icon}</span>
+        <h3 className="text-base font-bold text-gray-800">{title}</h3>
+      </div>
+      <p className="text-xs text-gray-400 mb-5">{subtitle}</p>
+      <div style={{ height: 260 }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 
 function getGreeting() {
   const h = new Date().getHours();

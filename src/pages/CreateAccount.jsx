@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { signUpUser } from "../lib/auth";
+import BackButton from "../components/BackButton";
+import { sendWelcomeEmail } from "../lib/emailService";
 
 const CreateAccount = () => {
   const navigate = useNavigate();
@@ -48,6 +50,13 @@ const CreateAccount = () => {
         alert(error.message);
         return;
       }
+       // Fire-and-forget welcome email (non-blocking)
+      sendWelcomeEmail({
+        name: formData.full_name,
+        email: formData.email,
+        patientId: data?.user?.id || null,
+      });
+
 
       alert("Account created successfully!");
       navigate("/login");
@@ -60,7 +69,10 @@ const CreateAccount = () => {
   };
 
   return (
-    <div className="mt-10 mb-10 flex items-center justify-center bg-gray-100 px-4">
+    <div className="mt-10 mb-10 flex flex-col items-center justify-center bg-gray-100 px-4">
+      <div className="w-full max-w-md mb-6 flex justify-start">
+        <BackButton title="Login" fallbackRoute="/login" />
+      </div>
       <motion.div
         initial={{ opacity: 0, y: -30 }}
         animate={{ opacity: 1, y: 0 }}

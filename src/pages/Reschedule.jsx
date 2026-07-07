@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../lib/auth";
 import { rescheduleAppointment } from "../lib/api";
+import { sendRescheduledEmail } from "../lib/emailService";
 
 const Reschedule = () => {
   const location = useLocation();
@@ -47,6 +48,24 @@ const Reschedule = () => {
         appointment_time: appointmentTime,
       });
 
+      
+      // Fire-and-forget reschedule email
+      const patientEmail = profile?.email || user?.email || "";
+      const patientName  = profile?.full_name || user?.email || "Patient";
+      const oldData = location.state || {};
+      if (patientEmail) {
+        sendRescheduledEmail({
+          appointmentId,
+          patientEmail,
+          patientName,
+          doctorName: oldData.doctorName || "Your Doctor",
+          oldDate: oldData.oldDate || "—",
+          oldTime: oldData.oldTime || "—",
+          newDate: appointmentDate,
+          newTime: appointmentTime,
+        });
+      }
+      
       alert("Appointment rescheduled successfully.");
       navigate("/ViewCanceling");
     } catch (err) {

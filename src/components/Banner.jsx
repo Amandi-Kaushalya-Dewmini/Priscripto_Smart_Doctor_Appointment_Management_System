@@ -24,27 +24,27 @@ const Banner = () => {
         </p>
 
 <Link
-  to="/admin/Dashboard"
-  className="mt-6 inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-300"
->
-  Get Started
-</Link>
+          to="/BookAppointment"
+          className="mt-6 inline-block bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-300"
+        >
+          Get Started
+        </Link>
       </motion.div>
 
       {/* Right Image */}
         <motion.img
 
-          src="src\assets\banner doc2.png"
-          alt="doctor banner"
-          animate={{ y: [0, -30, 0] }}
-          transition={{
-            duration: 4,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          style={{ willChange: "transform" }}
-          className="w-full max-w-lg transform-gpu will-change-transform object-contain mt-10 md:mt-0  "
-        />
+           src="src\assets\banner doc2.png"
+        alt="doctor banner"
+        animate={{ y: [0, -30, 0] }}
+        transition={{
+          duration: 4,
+          repeat: Infinity,
+          ease: "linear",
+        }}
+        style={{ willChange: "transform" }}
+        className="w-full max-w-lg transform-gpu will-change-transform object-contain mt-10 md:mt-0  "
+      />
 
     </div>
   );

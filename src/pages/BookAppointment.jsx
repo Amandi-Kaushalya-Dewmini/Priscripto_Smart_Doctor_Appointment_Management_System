@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
 import { formatDoctorName } from "../lib/formatters";
+import BackButton from "../components/BackButton";
 
 const BookAppointment = () => {
   const navigate = useNavigate();
@@ -125,13 +126,16 @@ const BookAppointment = () => {
     } catch (err) {
       console.error("Failed to book appointment:", err);
       alert(err.message || "An error occurred while booking. Please try again.");
-    } finally {
+     } finally {
       setBooking(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">
+      <div className="max-w-4xl mx-auto mb-6 flex justify-start">
+        <BackButton />
+      </div>
 
       {/* Heading */}
       <motion.div
@@ -143,7 +147,6 @@ const BookAppointment = () => {
         <h1 className="text-4xl font-bold text-blue-600">
           Book an Appointment
         </h1>
-
         <p className="text-gray-600 mt-3">
           Schedule your appointment with our professional doctors.
         </p>

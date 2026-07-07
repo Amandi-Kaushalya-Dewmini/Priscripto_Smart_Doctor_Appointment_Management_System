@@ -90,3 +90,89 @@ img {
 .priscripto-dark .text-blue-700 {
   color: #bfdbfe !important;
 }
+
+
+/* Print Media Styles for Professional Reports */
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+    font-family: Arial, sans-serif !important;
+  }
+  
+  /* Hide UI elements */
+  .no-print,
+  aside,
+  header,
+  nav,
+  button,
+  .print\:hidden,
+  .fixed.h-screen {
+    display: none !important;
+  }
+  /* Expand content to full page */
+  .flex-1 {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  main, 
+  .ml-64,
+  .ml-60 {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+  /* Optimized table for print */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-top: 15px !important;
+  }
+  th, td {
+    border: 1px solid #d1d5db !important;
+    padding: 8px !important;
+    color: black !important;
+  }
+  th {
+    background-color: #f3f4f6 !important;
+  }
+  tr {
+    page-break-inside: avoid !important;
+  }
+  /* Force display of printed header information */
+  .print-only {
+    display: block !important;
+  }
+  @page {
+    size: A4;
+    margin: 1.5cm;
+  }
+}
+.print-only {
+  display: none;
+}
+
+
+/* Glassmorphism BackButton styles */
+.back-btn-glass {
+  background: rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #1f2937 !important;
+  transition: all 250ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.priscripto-dark .back-btn-glass {
+  background: rgba(15, 23, 42, 0.45) !important;
+  border-color: rgba(51, 65, 85, 0.4) !important;
+  color: #f1f5f9 !important;
+}
+
+.back-btn-glass:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+
+

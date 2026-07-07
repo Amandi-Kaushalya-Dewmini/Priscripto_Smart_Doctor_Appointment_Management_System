@@ -7,8 +7,7 @@ import {
   Upload,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { getDashboardStats } from "../../lib/api";
-import { getAdminProfile, updateAdminProfile } from "../../lib/backendApi";
+import { getDashboardStats, getAdminProfile, updateAdminProfile } from "../../lib/api";
 import Sidebar from "../../components/admin/Sidebar";
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };

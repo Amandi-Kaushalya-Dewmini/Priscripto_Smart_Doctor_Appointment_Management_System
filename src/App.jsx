@@ -36,6 +36,14 @@ import SettingsPage from "./pages/admin/SettingsPage";
 import AdminProfile from "./pages/admin/AdminProfile";
 import ReportsCenter from "./pages/admin/ReportsCenter";
 
+
+// New Report Pages
+import AppointmentReportPage from "./pages/admin/AppointmentReportPage";
+import DailyReportPage from "./pages/admin/DailyReportPage";
+import PaymentReportPage from "./pages/admin/PaymentReportPage";
+import RevenueReportPage from "./pages/admin/RevenueReportPage";
+import EmailLogsPage from "./pages/admin/EmailLogsPage";
+
 const App = () => {
 
   const location = useLocation();
@@ -99,6 +107,7 @@ const App = () => {
           <Route path="/Payment" element={<Payment />} />
           <Route path="/booking-success" element={<BookingSuccess />} />
           <Route path="/DoctorCalendarUI" element={<DoctorCalendarUI />} />
+          
           {/* Admin Routes */}
           <Route path="/admin/dashboard" element={<Dashboard />} />
           <Route path="/admin/Dashboard" element={<Dashboard />} />
@@ -111,6 +120,12 @@ const App = () => {
           <Route path="/admin/SettingsPage" element={<SettingsPage />} />
           <Route path="/admin/AdminProfile" element={<AdminProfile />} />
           <Route path="/admin/Reports" element={<ReportsCenter />} />
+          {/* New Report Routes */}
+          <Route path="/admin/reports/appointments" element={<AppointmentReportPage />} />
+          <Route path="/admin/reports/daily" element={<DailyReportPage />} />
+          <Route path="/admin/reports/payments" element={<PaymentReportPage />} />
+          <Route path="/admin/reports/revenue" element={<RevenueReportPage />} />
+          <Route path="/admin/EmailLogs" element={<EmailLogsPage />} />
         </Routes>
 
 
