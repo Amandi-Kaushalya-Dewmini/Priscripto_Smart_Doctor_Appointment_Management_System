@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
+import BackButton from "../components/BackButton";
 
 const MyAppointment = () => {
   const [stats, setStats] = useState({
@@ -94,6 +95,9 @@ const MyAppointment = () => {
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">
+      <div className="max-w-6xl mx-auto mb-6 flex justify-start">
+        <BackButton title="Home" fallbackRoute="/" />
+      </div>
 
       {/* Heading */}
       <motion.div
@@ -150,4 +154,4 @@ const MyAppointment = () => {
   );
 };
 
-export default MyAppointment;
+export default MyAppointment;

@@ -1,14 +1,27 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../lib/auth";
 import { rescheduleAppointment } from "../lib/api";
+import { sendRescheduledEmail } from "../lib/emailService";
 
 const Reschedule = () => {
   const location = useLocation();
   const navigate = useNavigate();
   // appointmentId is a Supabase UUID (passed from ViewCanceling)
   const appointmentId = location.state?.appointmentId || null;
+
+  useEffect(() => {
+    if (appointmentId) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const yyyy = tomorrow.getFullYear();
+      const mm = String(tomorrow.getMonth() + 1).padStart(2, '0');
+      const dd = String(tomorrow.getDate()).padStart(2, '0');
+      setAppointmentDate(`${yyyy}-${mm}-${dd}`);
+      setAppointmentTime('09:00');
+    }
+  }, [appointmentId]);
 
   const [appointmentDate, setAppointmentDate] = useState("");
   const [appointmentTime, setAppointmentTime] = useState("");
@@ -47,6 +60,24 @@ const Reschedule = () => {
         appointment_time: appointmentTime,
       });
 
+
+      // Fire-and-forget reschedule email
+      const patientEmail = profile?.email || user?.email || "";
+      const patientName = profile?.full_name || user?.email || "Patient";
+      const oldData = location.state || {};
+      if (patientEmail) {
+        sendRescheduledEmail({
+          appointmentId,
+          patientEmail,
+          patientName,
+          doctorName: oldData.doctorName || "Your Doctor",
+          oldDate: oldData.oldDate || "—",
+          oldTime: oldData.oldTime || "—",
+          newDate: appointmentDate,
+          newTime: appointmentTime,
+        });
+      }
+
       alert("Appointment rescheduled successfully.");
       navigate("/ViewCanceling");
     } catch (err) {
@@ -55,7 +86,8 @@ const Reschedule = () => {
     } finally {
       setSubmitting(false);
     }
-  };
+  }
+ 
 
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-10">

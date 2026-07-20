@@ -6,6 +6,7 @@ import { getDoctorByUserId, updateDoctor } from '../lib/api'
 import { uploadFile, deleteFile, pathFromPublicUrl } from '../lib/storage'
 import { formatDoctorName, stripDoctorTitle } from '../lib/formatters'
 import { Upload, RefreshCw, Trash2, MoreVertical } from 'lucide-react'
+import BackButton from '../components/BackButton'
 
 const STORAGE_BUCKET = 'profile-pictures'
 
@@ -69,7 +70,7 @@ const ImageActionsDropdown = React.forwardRef(
             disabled={!hasImage || deleting || uploading}
             className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition ${
               hasImage
-                ? "text-gray-700 hover:bg-blue-50 hover:text-blue-700"
+                ? "text-red-600 hover:bg-red-50"
                 : "cursor-not-allowed text-gray-400"
             }`}
           >
@@ -81,6 +82,8 @@ const ImageActionsDropdown = React.forwardRef(
     </div>
   )
 )
+ImageActionsDropdown.displayName = 'ImageActionsDropdown'
+
 
 function DoctorProfile() {
   const [loading, setLoading] = useState(true)
@@ -326,6 +329,9 @@ function DoctorProfile() {
 
   return (
     <div className="px-6 md:px-16 lg:px-24 py-12 bg-gray-100 min-h-screen">
+      <div className="max-w-4xl mx-auto mb-6 flex justify-start">
+        <BackButton />
+      </div>
       {success && (
         <div className="max-w-4xl mx-auto mb-4 bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-xl">
           {success}

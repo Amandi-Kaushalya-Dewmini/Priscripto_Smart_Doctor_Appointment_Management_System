@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { formatDoctorName } from "../lib/formatters";
 import { getCurrentUser } from "../lib/auth";
 import { getPatientAppointments, cancelAppointmentById } from "../lib/api";
+import { sendCancelledEmail } from "../lib/emailService";
 
 const ViewCanceling = () => {
   const navigate = useNavigate();
@@ -60,10 +61,29 @@ const ViewCanceling = () => {
     if (!window.confirm("Are you sure you want to cancel this appointment?")) return;
 
     try {
+      // Lookup the appointment before updating state
+      const appt = appointments.find((a) => a.id === id);
       await cancelAppointmentById(id);
       setAppointments((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status: "cancelled" } : a))
       );
+      
+      // Fire-and-forget cancellation email
+      if (appt) {
+        const { user, profile } = await getCurrentUser().catch(() => ({}));
+        const patientEmail = profile?.email || user?.email || "";
+        const patientName  = profile?.full_name || user?.email || "Patient";
+        if (patientEmail) {
+          sendCancelledEmail({
+            appointmentId: id,
+            patientEmail,
+            patientName,
+            doctorName: appt.doctor,
+            date: appt.date,
+            time: appt.time,
+          });
+        }
+      }
     } catch (err) {
       console.error("Failed to cancel appointment:", err);
       alert("Failed to cancel appointment. Please try again.");

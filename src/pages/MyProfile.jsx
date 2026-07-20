@@ -5,6 +5,8 @@ import { Upload, RefreshCw, Trash2, MoreVertical } from "lucide-react";
 import profilePic from "../assets/doc9.png";
 import { supabase } from "../lib/supabase";
 import { uploadFile, deleteFile, pathFromPublicUrl } from "../lib/storage";
+import BackButton from "../components/BackButton";
+
 
 const STORAGE_BUCKET = "profile-pictures";
 
@@ -291,7 +293,9 @@ if (loading) {
 
   return (
     <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-16 bg-gray-100 min-h-screen">
-
+          <div className="max-w-5xl mx-auto mb-6 flex justify-start">
+        <BackButton />
+      </div>
       {success && (
         <div className="max-w-5xl mx-auto mb-4 bg-green-100 border border-green-300 text-green-800 px-4 py-3 rounded-xl">
           ✓ Profile saved successfully.

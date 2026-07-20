@@ -1,10 +1,14 @@
 import React from "react";
 import about_image from "../assets/about_image.png";
+import BackButton from "../components/BackButton";
 
 const About = () => {
   return (
     <div className="mx-4 sm:mx-[10%]">
-      
+            <div className="pt-6">
+        <BackButton title="Home" fallbackRoute="/" />
+      </div>
+
       {/* About Section */}
       <div className="my-16">
 

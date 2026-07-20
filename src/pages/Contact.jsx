@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "../lib/supabase";
 import contactImage from "../assets/contact_image.png";
+import BackButton from "../components/BackButton";
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -80,6 +81,10 @@ const Contact = () => {
   return (
     <div className="px-6 md:px-16 lg:px-24 xl:px-32 py-16">
       
+            <div className="mb-6 flex justify-start">
+        <BackButton title="Home" fallbackRoute="/" />
+      </div>
+
       {/* Heading */}
       <motion.div
         initial={{ opacity: 0, y: -30 }}

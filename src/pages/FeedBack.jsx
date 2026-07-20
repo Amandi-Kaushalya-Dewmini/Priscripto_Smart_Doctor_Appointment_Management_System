@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
+import BackButton from "../components/BackButton";
 
 function FeedBack() {
 
@@ -117,7 +118,9 @@ function FeedBack() {
 
   return (
     <div className="min-h-screen bg-gray-100 py-10 px-4">
-
+      <div className="max-w-6xl mx-auto mb-6 flex justify-start">
+        <BackButton title="My Appointments" fallbackRoute="/ViewCanceling" />
+      </div>
       {/* Heading */}
       <motion.div
         initial={{ opacity: 0, y: -30 }}

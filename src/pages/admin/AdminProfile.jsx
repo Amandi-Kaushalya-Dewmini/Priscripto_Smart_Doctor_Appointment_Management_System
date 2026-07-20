@@ -1,15 +1,31 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../../lib/supabase";
+import { getDashboardStats, getCurrentAdminProfile } from "../../lib/api";
+import { uploadFile, deleteFile, pathFromPublicUrl } from "../../lib/storage";
+import Sidebar from "../../components/admin/Sidebar";
 import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
 import {
-  User, Mail, Phone, Shield, Save, Edit3,
-  CheckCircle, AlertCircle, Loader2, X,
-  Building2, Users, CalendarDays, Stethoscope, Activity, TrendingUp,
+  User,
+  Users,
+  Building2,
+  CalendarDays,
+  Mail,
+  Phone,
+  Edit,
+  Save,
+  X,
+  Stethoscope,
+  Loader2,
+  CheckCircle,
+  AlertCircle,
+  Shield,
+  TrendingUp,
+  Edit3,
+  Activity,
   Upload,
 } from "lucide-react";
-import { supabase } from "../../lib/supabase";
-import { getDashboardStats } from "../../lib/api";
-import { getAdminProfile, updateAdminProfile } from "../../lib/backendApi";
-import Sidebar from "../../components/admin/Sidebar";
+const STORAGE_BUCKET = "profile-pictures";
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
 
@@ -21,6 +37,7 @@ const statConfig = [
 ];
 
 const AdminProfile = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -42,20 +59,36 @@ const AdminProfile = () => {
       setError(null);
 
       const [profileRes, statsRes] = await Promise.allSettled([
-        getAdminProfile(),
+        getCurrentAdminProfile(),
         getDashboardStats(),
       ]);
 
       if (profileRes.status === "fulfilled") {
-        const p = profileRes.value.admin;
-        setAdmin(p);
+        const p = profileRes.value;
+        const mappedAdmin = {
+          id: p.id,
+          authId: p.auth_id,
+          name: p.full_name || p.name || "",
+          email: p.email || "",
+          phone: p.phone || "",
+          image: p.profile_image || "",
+          role: p.role || "admin",
+          createdAt: p.register_date || p.created_at || "",
+        };
+        setAdmin(mappedAdmin);
         setForm({
-          name: p?.name || p?.full_name || "",
-          email: p?.email || "",
-          phone: p?.phone || "",
+          name: mappedAdmin.name,
+          email: mappedAdmin.email,
+          phone: mappedAdmin.phone,
           password: "",
         });
-        setPreviewImage(p?.image || "");
+        setPreviewImage(mappedAdmin.image || "");
+      } else if (profileRes.status === "rejected") {
+        if (profileRes.reason?.message === "Not authenticated") {
+          navigate("/Login");
+          return;
+        }
+        throw profileRes.reason;
       }
 
       if (statsRes.status === "fulfilled") setStats(statsRes.value);
@@ -71,18 +104,62 @@ const AdminProfile = () => {
       setSaving(true);
       setError(null);
 
-      const payload = new FormData();
-      payload.append("name", form.name);
-      payload.append("email", form.email);
-      payload.append("phone", form.phone);
-      if (form.password) payload.append("password", form.password);
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user) throw new Error("Not authenticated");
 
+      let imageUrl = previewImage;
       const file = fileInputRef.current?.files?.[0];
-      if (file) payload.append("image", file);
+      if (file) {
+        const fileExt = file.name.split(".").pop();
+        const fileName = `${user.id}-${Date.now()}.${fileExt}`;
+        const filePath = `admins/${fileName}`;
+        
+        if (admin?.image) {
+          const oldPath = pathFromPublicUrl(admin.image, STORAGE_BUCKET);
+          if (oldPath) {
+            await deleteFile(STORAGE_BUCKET, oldPath).catch((err) =>
+              console.warn("Failed to delete old profile image:", err)
+            );
+          }
+        }
 
-      const updated = await updateAdminProfile(payload);
-      setAdmin(updated.admin);
-      setPreviewImage(updated.admin?.image || "");
+        imageUrl = await uploadFile(STORAGE_BUCKET, filePath, file, { upsert: true });
+      }
+
+      if (form.password) {
+        const { error: pwError } = await supabase.auth.updateUser({
+          password: form.password,
+        });
+        if (pwError) throw pwError;
+      }
+
+      const { data: updatedData, error: updateError } = await supabase
+        .from("admin")
+        .update({
+          full_name: form.name,
+          email: form.email,
+          phone: form.phone,
+          profile_image: imageUrl,
+        })
+        .eq("auth_id", user.id)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      const mappedUpdated = {
+        id: updatedData.id,
+        authId: updatedData.auth_id,
+        name: updatedData.full_name || "",
+        email: updatedData.email || "",
+        phone: updatedData.phone || "",
+        image: updatedData.profile_image || "",
+        role: updatedData.role || "admin",
+        createdAt: updatedData.register_date || updatedData.created_at || "",
+      };
+
+      setAdmin(mappedUpdated);
+      setPreviewImage(mappedUpdated.image || "");
       setForm((prev) => ({ ...prev, password: "" }));
       setEditMode(false);
       setSuccess(true);
@@ -110,10 +187,11 @@ const AdminProfile = () => {
 
   const initials = (admin?.name || "A")
     .split(" ")
+    .filter(Boolean)
     .map((w) => w[0])
     .join("")
     .toUpperCase()
-    .slice(0, 2);
+    .slice(0, 2) || "A";
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -337,4 +415,5 @@ const AdminProfile = () => {
 };
 
 export default AdminProfile;
+
 

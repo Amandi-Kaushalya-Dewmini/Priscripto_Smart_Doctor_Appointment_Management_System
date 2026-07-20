@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 // SIGN UP
 // role: "patient" | "doctor" | "admin"
 // ============================================================
-export const signUpUser = async (email, password, full_name, role = "patient") => {
+export const signUpUser = async (email, password, full_name, role = "patient", phone = "") => {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -12,6 +12,7 @@ export const signUpUser = async (email, password, full_name, role = "patient") =
       data: {
         full_name,
         role,
+        phone,
       },
     },
   });
@@ -75,7 +76,7 @@ export const getCurrentUser = async () => {
       .from("admin")
       .select("*")
       .eq("auth_id", user.id)
-      .single();
+      .maybeSingle();
     profile = data;
   }
 

@@ -2,6 +2,7 @@ import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Printer, Download, CalendarCheck2 } from "lucide-react";
+import BackButton from "../components/BackButton";
 
 const BookingSuccess = () => {
   const navigate = useNavigate();
@@ -59,6 +60,11 @@ const BookingSuccess = () => {
           body { background: white !important; }
         }
       `}</style>
+
+      
+      <div className="max-w-2xl mx-auto mb-6 flex justify-start no-print">
+        <BackButton title="My Appointments" fallbackRoute="/ViewCanceling" />
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
