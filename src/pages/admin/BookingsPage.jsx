@@ -34,7 +34,14 @@ import {
   getBranches,
   getPatients,
 } from "../../lib/api";
+<<<<<<< HEAD
 import { sendCancelledEmail, sendRescheduledEmail } from "../../lib/emailService";
+=======
+<<<<<<< Updated upstream
+=======
+import { sendCancelledEmail, sendRescheduledEmail } from "../../lib/emailService";
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (dateStr) => {
@@ -474,6 +481,11 @@ const filtered = useMemo(() => {
       setAppointments((prev) =>
         prev.map((a) => a.id === appt.id ? { ...a, status: newStatus } : a)
       );
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
       // ── Fire email notification based on new status (fire-and-forget) ──
       const patientEmail = appt.patient?.email || "";
@@ -495,6 +507,10 @@ const filtered = useMemo(() => {
           branchName,
         });
       }
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     } catch (err) { alert(err.message); }
     finally { setSaving(false); }
   };
@@ -738,11 +754,25 @@ const filtered = useMemo(() => {
                         className={`hover:bg-gray-50 transition-colors ${isCancelled ? "opacity-60" : ""}`}
                       >
                         {/* ID */}
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+                        <td className="px-5 py-4">
+                          <span className="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
+                            {appt.id?.slice(-6)?.toUpperCase() ?? "—"}
+                          </span>
+                        </td>
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 <td className="px-5 py-4">
   <span className="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
     {appt.id ? String(appt.id).slice(-6).toUpperCase() : "—"}
   </span>
 </td>
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
                         {/* Patient */}
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-2.5">

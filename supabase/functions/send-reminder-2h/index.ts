@@ -1,6 +1,13 @@
 // supabase/functions/send-reminder-2h/index.ts
 // Scheduled: every 15 minutes via pg_cron
 // Sends 2-hour reminder emails to patients
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 // Deno and Supabase stubs for TypeScript
 type Request = any;
 type Response = any;
@@ -11,6 +18,10 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 type SupabaseClient = any;
 function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { reminder2hTemplate } from "../_shared/templates.ts";
@@ -32,7 +43,15 @@ serve(async (req: Request) => {
       .from("appointments")
       .select(`
         id, appointment_date, appointment_time, status,
+<<<<<<< HEAD
         patient:patient_id ( id, full_name, email, phone ),
+=======
+<<<<<<< Updated upstream
+        patient:patient_id ( id, full_name, email ),
+=======
+        patient:patient_id ( id, full_name, email, phone ),
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         doctor:doctor_id ( id, full_name, specialization ),
         branch:branch_id ( id, branch_name )
       `)
@@ -49,7 +68,15 @@ serve(async (req: Request) => {
     let failed = 0;
     let skipped = 0;
     for (const appt of appointments) {
+<<<<<<< HEAD
       const patient = appt.patient as { id: number; full_name: string; email: string; phone?: string } | null;
+=======
+<<<<<<< Updated upstream
+      const patient = appt.patient as { id: number; full_name: string; email: string } | null;
+=======
+      const patient = appt.patient as { id: number; full_name: string; email: string; phone?: string } | null;
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       const doctor = appt.doctor as { full_name: string; specialization: string } | null;
       const branch = appt.branch as { branch_name: string } | null;
       if (!patient?.email || !appt.appointment_time) { skipped++; continue; }
@@ -78,6 +105,11 @@ serve(async (req: Request) => {
         subject: `🔔 Your Appointment is in ~2 Hours — ${appt.appointment_time}`,
         html,
       });
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       // Send SMS reminder if phone available
       if (patient.phone) {
         try {
@@ -104,6 +136,10 @@ serve(async (req: Request) => {
           console.error("[send-reminder-2h] SMS error", smsErr);
         }
       }
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       await logEmail(supabase, {
         appointmentId: appt.id,
         patientId: patient.id,

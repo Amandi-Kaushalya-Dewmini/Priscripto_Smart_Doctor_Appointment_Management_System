@@ -1,5 +1,12 @@
 // supabase/functions/send-admin-summary/index.ts
 // Scheduled: daily at 14:30 UTC (8:00 PM IST) via pg_cron
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 // Deno and Supabase stubs for TypeScript
 type Request = any;
 type Response = any;
@@ -9,6 +16,10 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 
 type SupabaseClient = any;
 function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { adminSummaryTemplate } from "../_shared/templates.ts";
@@ -61,7 +72,15 @@ serve(async (req: Request) => {
         const paymentsReceived = paymentsRes.status === "fulfilled" ? (paymentsRes.value.count ?? 0) : 0;
         let revenue = 0;
         if (revenueRes.status === "fulfilled" && revenueRes.value.data) {
+<<<<<<< HEAD
             revenue = revenueRes.value.data.reduce((sum: number, p: { amount?: string | number }) => sum + Number(p.amount ?? 0), 0);
+=======
+<<<<<<< Updated upstream
+            revenue = revenueRes.value.data.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+=======
+            revenue = revenueRes.value.data.reduce((sum: number, p: { amount?: string | number }) => sum + Number(p.amount ?? 0), 0);
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         }
         const dateStr = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
         const html = adminSummaryTemplate({

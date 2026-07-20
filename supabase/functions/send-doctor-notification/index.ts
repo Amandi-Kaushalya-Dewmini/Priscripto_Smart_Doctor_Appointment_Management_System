@@ -1,4 +1,11 @@
 // supabase/functions/send-doctor-notification/index.ts
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 // Deno and Supabase stubs for TypeScript
 type Request = any;
 type Response = any;
@@ -9,6 +16,10 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 type SupabaseClient = any;
 function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { doctorNotificationTemplate } from "../_shared/templates.ts";

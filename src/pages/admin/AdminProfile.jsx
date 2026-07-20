@@ -25,7 +25,17 @@ import {
   Activity,
   Upload,
 } from "lucide-react";
+<<<<<<< HEAD
 const STORAGE_BUCKET = "profile-pictures";
+=======
+<<<<<<< Updated upstream
+import { supabase } from "../../lib/supabase";
+import { getDashboardStats, getAdminProfile, updateAdminProfile } from "../../lib/api";
+import Sidebar from "../../components/admin/Sidebar";
+=======
+const STORAGE_BUCKET = "profile-pictures";
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
 

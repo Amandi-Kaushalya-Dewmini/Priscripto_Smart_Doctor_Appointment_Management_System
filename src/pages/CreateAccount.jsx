@@ -4,7 +4,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { signUpUser } from "../lib/auth";
 import BackButton from "../components/BackButton";
 import { sendWelcomeEmail } from "../lib/emailService";
+<<<<<<< HEAD
 import { sendWelcomeSMS } from "../services/smsService";
+=======
+<<<<<<< Updated upstream
+=======
+import { sendWelcomeSMS } from "../services/smsService";
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const CreateAccount = () => {
   const navigate = useNavigate();
@@ -60,12 +67,21 @@ const CreateAccount = () => {
         patientId: data?.user?.id || null,
       });
 
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       // Fire-and-forget welcome SMS (non-blocking)
       sendWelcomeSMS({
         patientId: data?.user?.id || null,
         name: formData.full_name,
         phone: formData.phone,
       });
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
       alert("Account created successfully!");
       navigate("/login");

@@ -1,4 +1,11 @@
 // supabase/functions/send-cancelled-email/index.ts
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 // Deno and Supabase stubs for TypeScript
 type Request = any;
 type Response = any;
@@ -9,6 +16,10 @@ declare const Deno: { env: { get(key: string): string | undefined } };
 type SupabaseClient = any;
 function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
 // Supabase import removed – using local stub
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { cancelledTemplate } from "../_shared/templates.ts";
@@ -16,7 +27,14 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+<<<<<<< HEAD
 export const config = { verify_jwt: false };
+=======
+<<<<<<< Updated upstream
+=======
+export const config = { verify_jwt: false };
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {

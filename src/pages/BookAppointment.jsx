@@ -5,8 +5,16 @@ import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
 import { formatDoctorName } from "../lib/formatters";
 import BackButton from "../components/BackButton";
+<<<<<<< HEAD
 import { fetchDoctorSchedule, fetchAppointments } from "../lib/api";
 import { generateTimeSlots, getAvailableSlots, getAvailableDates } from "../lib/scheduleHelpers";
+=======
+<<<<<<< Updated upstream
+=======
+import { fetchDoctorSchedule, fetchAppointments } from "../lib/api";
+import { generateTimeSlots, getAvailableSlots, getAvailableDates } from "../lib/scheduleHelpers";
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const BookAppointment = () => {
   const navigate = useNavigate();

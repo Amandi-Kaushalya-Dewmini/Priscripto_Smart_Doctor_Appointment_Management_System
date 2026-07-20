@@ -44,6 +44,17 @@ import DailyReportPage from "./pages/admin/DailyReportPage";
 import PaymentReportPage from "./pages/admin/PaymentReportPage";
 import RevenueReportPage from "./pages/admin/RevenueReportPage";
 import EmailLogsPage from "./pages/admin/EmailLogsPage";
+<<<<<<< HEAD
+=======
+
+
+// New Report Pages
+import AppointmentReportPage from "./pages/admin/AppointmentReportPage";
+import DailyReportPage from "./pages/admin/DailyReportPage";
+import PaymentReportPage from "./pages/admin/PaymentReportPage";
+import RevenueReportPage from "./pages/admin/RevenueReportPage";
+import EmailLogsPage from "./pages/admin/EmailLogsPage";
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const App = () => {
 
@@ -108,7 +119,15 @@ const App = () => {
           <Route path="/Payment" element={<Payment />} />
           <Route path="/booking-success" element={<BookingSuccess />} />
           <Route path="/DoctorCalendarUI" element={<DoctorCalendarUI />} />
+<<<<<<< HEAD
 
+=======
+<<<<<<< Updated upstream
+          
+=======
+
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           {/* Admin Routes */}
           <Route path="/admin/dashboard" element={<Dashboard />} />
           <Route path="/admin/Dashboard" element={<Dashboard />} />
@@ -122,7 +141,14 @@ const App = () => {
           <Route path="/admin/SettingsPage" element={<SettingsPage />} />
           <Route path="/admin/AdminProfile" element={<AdminProfile />} />
           <Route path="/admin/Reports" element={<ReportsCenter />} />
+<<<<<<< HEAD
           <Route path="/admin/AddUser" element={<AddUser />} />
+=======
+<<<<<<< Updated upstream
+=======
+          <Route path="/admin/AddUser" element={<AddUser />} />
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           {/* New Report Routes */}
           <Route path="/admin/reports/appointments" element={<AppointmentReportPage />} />
           <Route path="/admin/reports/daily" element={<DailyReportPage />} />

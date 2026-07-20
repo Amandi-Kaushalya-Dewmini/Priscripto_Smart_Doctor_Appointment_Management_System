@@ -168,6 +168,11 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
   const activeBranchId = selectedBranchId;
   const canChangeDoctor = currentRole !== "doctor"; // admin / patient / guest can switch
 
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── URL synchronization ──────────────────────────────────────────────────────
   useEffect(() => {
     if (urlDoctorId !== null) setSelectedDocId(urlDoctorId);
@@ -180,6 +185,10 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
   // Selected time slot for booking
   const [selectedTimeSlot, setSelectedTimeSlot] = useState("");
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── Doctors list for dropdown ────────────────────────────────────────────────
   const [doctorsList, setDoctorsList] = useState([]);
   const [doctorName, setDoctorName] = useState("Doctor");
@@ -192,11 +201,24 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
 
   useEffect(() => {
     if (!activeDoctorId) return;
+<<<<<<< HEAD
     supabase.from("doctors").select("full_name").eq("id", activeDoctorId).maybeSingle().then(({ data }) => {
+=======
+<<<<<<< Updated upstream
+    supabase.from("doctors").select("full_name").eq("id", activeDoctorId).single().then(({ data }) => {
+=======
+    supabase.from("doctors").select("full_name").eq("id", activeDoctorId).maybeSingle().then(({ data }) => {
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       if (data) setDoctorName(data.full_name);
     });
   }, [activeDoctorId]);
 
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── Branches list for dropdown ───────────────────────────────────────────────
   const [branchesList, setBranchesList] = useState([]);
 
@@ -206,6 +228,10 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
     });
   }, []);
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── Calendar navigation ──────────────────────────────────────────────────────
   const [currentDate, setCurrentDate] = useState(new Date());
   const month = currentDate.getMonth();
@@ -241,7 +267,14 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
   const todayStr = getTodayStr();
   const twoWeeksStr = getFutureDateStr(14);
   const isDateDisabled = (dateKey) => {
+<<<<<<< HEAD
     if (!scheduleMap[dateKey]) return true;
+=======
+<<<<<<< Updated upstream
+=======
+    if (!scheduleMap[dateKey]) return true;
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (filterNext2Weeks && (dateKey < todayStr || dateKey > twoWeeksStr)) return true;
     if (!showPastDates && dateKey < todayStr) return true;
     return false;
@@ -257,6 +290,7 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
     if (!activeDoctorId) return;
     setSchedulesLoading(true);
     setSchedulesError(null);
+<<<<<<< HEAD
 
     try {
       const { data: rows, error: schedErr } = await supabase
@@ -273,15 +307,72 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
 
       if (schedErr) throw schedErr;
 
+=======
+<<<<<<< Updated upstream
+
+
+    try {
+      const { data: rows, error: schedErr } = await supabase
+        .from("schedule")
+        .select(`id, day_of_week, start_time, end_time, max_patient,
+           current_booking, is_available, branch_id,
+        doctors ( full_name, consultation_fee )`)
+        .eq("doctor_id", activeDoctorId)
+        .eq("branch_id", activeBranchId)
+
+        .order("day_of_week", { ascending: true });
+
+      if (schedErr) throw schedErr;
+
+      let branchName = "";
+      const { data: branchRow } = await supabase
+        .from("branches").select("branch_name").eq("id", activeBranchId).single();
+      if (branchRow) branchName = branchRow.branch_name ?? "";
+
+      const byWeekday = (rows ?? []).reduce((acc, row) => {
+        const key = normalizeDayOfWeek(row.day_of_week);
+        if (key) acc[key] = row;
+        return acc;
+      }, {});
+=======
+
+    try {
+      const { data: rows, error: schedErr } = await supabase
+        .from("doctor_schedules")
+        .select(`
+          *,
+          doctors(*),
+          branches(*)
+        `)
+        .eq("doctor_id", activeDoctorId)
+        .eq("branch_id", activeBranchId)
+        .eq("is_active", true)
+        .eq("is_holiday", false);
+
+      if (schedErr) throw schedErr;
+
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       if (!rows || rows.length === 0) {
         setSchedulesError("No available schedules.");
         setScheduleMap({});
         return;
       }
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
       const map = {};
       for (let day = 1; day <= daysInMonth; day++) {
         const dateKey = getDateKey(day);
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+        const weekdayKey = getWeekdayKey(year, month, day);
+        const row = byWeekday[weekdayKey];
+        if (row) map[dateKey] = rowToScheduleEntry(row, branchName);
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         const weekdayNum = new Date(year, month, day).getDay();
 
         // 1. Look for a schedule with available_date === dateKey
@@ -290,6 +381,25 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
         // 2. If not found, look for a recurring schedule with day_of_week === weekdayNum and available_date === null
         if (!matchingSched) {
           matchingSched = rows.find(r => r.available_date === null && r.day_of_week === weekdayNum);
+<<<<<<< HEAD
+        }
+
+        if (matchingSched) {
+          map[dateKey] = {
+            doctor: matchingSched.doctors?.full_name || "",
+            branch: matchingSched.branches?.branch_name || "",
+            time: `${fmtTime(matchingSched.start_time)} – ${fmtTime(matchingSched.end_time)}`,
+            fee: matchingSched.fee || 0,
+            startTime: matchingSched.start_time || null,
+            endTime: matchingSched.end_time || null,
+            slotDuration: matchingSched.slot_duration || 30,
+            scheduleId: matchingSched.id || null,
+            holiday: matchingSched.is_holiday || false,
+            maxPatients: matchingSched.max_patients || 0,
+            bookedPatients: 0,
+          };
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         }
 
         if (matchingSched) {
@@ -307,6 +417,7 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
             bookedPatients: 0,
           };
         }
+>>>>>>> Stashed changes
       }
 
       setScheduleMap(map);
@@ -436,6 +547,11 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
     : 0;
   const isPastDate = selectedDate && selectedDate < todayStr;
   const isSelectedCancelDay = selectedDate && isCancellationDay(selectedDate);
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── Available Slots Generation ──────────────────────────────────────────────
   const availableSlots = useMemo(() => {
     if (!selectedDate || !selectedSchedule) return [];
@@ -493,14 +609,28 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
     }
   }, [availableSlots]);
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   const canBook = selectedSchedule &&
     !selectedSchedule.holiday &&
     !isSelectedCancelDay &&
     !isPastDate &&
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+    selectedRemaining > 0;
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     selectedRemaining > 0 &&
     availableSlots.length > 0 &&
     selectedTimeSlot !== "";
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   // ── Book appointment ─────────────────────────────────────────────────────────
   const [booking, setBooking] = useState(false);
   const [bookError, setBookError] = useState(null);
@@ -512,10 +642,25 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
       const { user, role, profile } = await getCurrentUser();
       if (!user) throw new Error("Please log in to book an appointment.");
       if (role !== "patient" || !profile) throw new Error("Only patients can book appointments.");
+<<<<<<< HEAD
 
       await createAppointmentBooking({
         appointment_date: selectedDate,
         appointment_time: selectedTimeSlot || selectedSchedule.startTime || null,
+=======
+<<<<<<< Updated upstream
+
+
+      await createAppointmentBooking({
+        appointment_date: selectedDate,
+        appointment_time: selectedSchedule.startTime || null,
+=======
+
+      await createAppointmentBooking({
+        appointment_date: selectedDate,
+        appointment_time: selectedTimeSlot || selectedSchedule.startTime || null,
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         doctor_id: activeDoctorId,
         branch_id: activeBranchId,
         schedule_id: selectedSchedule.scheduleId || null,
@@ -557,6 +702,29 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
 
       {/* ── Filter bar ── */}
       <div className="max-w-7xl mx-auto mb-6 bg-white rounded-2xl shadow-md border border-gray-100 px-5 py-4 flex flex-wrap gap-4 items-center justify-between">
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+        {/* Doctor selector (hidden when role === doctor) */}
+        {canChangeDoctor && (
+          <div className="flex items-center gap-2">
+            <Stethoscope size={18} className="text-blue-600 shrink-0" />
+            <span className="text-sm font-semibold text-gray-500 whitespace-nowrap">Doctor:</span>
+            <select
+              value={activeDoctorId}
+              onChange={(e) => setSelectedDocId(parseInt(e.target.value, 10))}
+              className="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-300 font-semibold text-gray-700 cursor-pointer min-w-[160px]"
+            >
+              {doctorsList.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {formatDoctorName(d.full_name)}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         <div className="flex items-center gap-4 flex-wrap">
           {/* Doctor selector (hidden when role === doctor) */}
           {canChangeDoctor && (
@@ -596,6 +764,10 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
             </div>
           )}
         </div>
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         {/* Date range toggles */}
         <div className="flex items-center gap-3 flex-wrap">
           <Filter size={16} className="text-gray-400" />
@@ -857,6 +1029,7 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
                       </div>
                     </div>
 
+<<<<<<< HEAD
                     {/* Time Slots grid selector */}
                     <div className="space-y-2">
                       <p className="text-gray-400 text-xs uppercase font-bold tracking-wider">Select a Time Slot</p>
@@ -865,6 +1038,27 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
                           No available slots for this date.
                         </p>
                       ) : (
+=======
+<<<<<<< Updated upstream
+                    {/* Slots remaining */}
+                    <div>
+                      {selectedRemaining <= 0 ? (
+                        <div className="bg-red-100 text-red-700 py-3 rounded-xl text-center font-bold">
+                          Fully Booked ❌
+                        </div>
+                      ) : (
+                        <div className="bg-emerald-100 text-emerald-700 py-3 rounded-xl text-center font-bold">
+                          {selectedRemaining} Slots Available ✓
+=======
+                    {/* Time Slots grid selector */}
+                    <div className="space-y-2">
+                      <p className="text-gray-400 text-xs uppercase font-bold tracking-wider">Select a Time Slot</p>
+                      {availableSlots.length === 0 ? (
+                        <p className="text-sm font-semibold text-red-500 bg-red-50 py-2 px-3 rounded-xl border border-red-100">
+                          No available slots for this date.
+                        </p>
+                      ) : (
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
                         <div className="grid grid-cols-3 gap-2">
                           {availableSlots.map((slot) => (
                             <button
@@ -880,10 +1074,19 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
                               {fmtTime(slot.start_time)}
                             </button>
                           ))}
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
                         </div>
                       )}
                     </div>
 
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
                     {/* Slots remaining */}
                     <div>
                       {selectedRemaining <= 0 || availableSlots.length === 0 ? (
@@ -897,6 +1100,10 @@ const DoctorCalendarUI = ({ doctorId: propDoctorId = 1, branchId: propBranchId =
                       )}
                     </div>
 
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
                     {/* View appointments button */}
                     {selectedAppts.length > 0 && (
                       <button

@@ -60,10 +60,23 @@ const Reschedule = () => {
         appointment_time: appointmentTime,
       });
 
+<<<<<<< HEAD
+=======
+<<<<<<< Updated upstream
+      
+      // Fire-and-forget reschedule email
+      const patientEmail = profile?.email || user?.email || "";
+      const patientName  = profile?.full_name || user?.email || "Patient";
+=======
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
       // Fire-and-forget reschedule email
       const patientEmail = profile?.email || user?.email || "";
       const patientName = profile?.full_name || user?.email || "Patient";
+<<<<<<< HEAD
+=======
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       const oldData = location.state || {};
       if (patientEmail) {
         sendRescheduledEmail({
@@ -77,7 +90,15 @@ const Reschedule = () => {
           newTime: appointmentTime,
         });
       }
+<<<<<<< HEAD
 
+=======
+<<<<<<< Updated upstream
+      
+=======
+
+>>>>>>> Stashed changes
+>>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       alert("Appointment rescheduled successfully.");
       navigate("/ViewCanceling");
     } catch (err) {
