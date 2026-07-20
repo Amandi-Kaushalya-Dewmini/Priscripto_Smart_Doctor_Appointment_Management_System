@@ -446,23 +446,6 @@ export async function getMonthlyAppointments() {
   try {
     const { data, error } = await supabase.from('view_monthly_appointments').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_monthly_appointments missing, running JS fallback:", err.message)
-    const { data, error } = await supabase.from('appointments').select('appointment_date')
-    if (error) throw error
-    const counts = {}
-    data.forEach(a => {
-      if (!a.appointment_date) return
-      const month = a.appointment_date.slice(0, 7) // YYYY-MM
-      counts[month] = (counts[month] || 0) + 1
-    })
-    return Object.keys(counts).sort().map(month => ({ month, count: counts[month] }))
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         month: (r.month && typeof r.month === 'string') ? r.month.slice(0, 7) : r.month,
@@ -486,10 +469,6 @@ export async function getMonthlyAppointments() {
       console.error("Fallback for view_monthly_appointments failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get appointment status distribution with database view or JS fallback */
@@ -497,22 +476,6 @@ export async function getAppointmentStatusDistribution() {
   try {
     const { data, error } = await supabase.from('view_appointment_status_distribution').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_appointment_status_distribution missing, running JS fallback:", err.message)
-    const { data, error } = await supabase.from('appointments').select('status')
-    if (error) throw error
-    const counts = {}
-    data.forEach(a => {
-      const s = a.status || 'pending'
-      counts[s] = (counts[s] || 0) + 1
-    })
-    return Object.keys(counts).map(status => ({ status, count: counts[status] }))
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         status: r.status,
@@ -535,10 +498,6 @@ export async function getAppointmentStatusDistribution() {
       console.error("Fallback for view_appointment_status_distribution failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get monthly revenue with database view or JS fallback */
@@ -546,23 +505,6 @@ export async function getMonthlyRevenue() {
   try {
     const { data, error } = await supabase.from('view_monthly_revenue').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_monthly_revenue missing, running JS fallback:", err.message)
-    const { data, error } = await supabase.from('payments').select('payment_date, amount').eq('payment_status', 'completed')
-    if (error) throw error
-    const sums = {}
-    data.forEach(p => {
-      if (!p.payment_date) return
-      const month = p.payment_date.slice(0, 7) // YYYY-MM
-      sums[month] = (sums[month] || 0) + Number(p.amount)
-    })
-    return Object.keys(sums).sort().map(month => ({ month, revenue: sums[month] }))
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         month: (r.month && typeof r.month === 'string') ? r.month.slice(0, 7) : r.month,
@@ -586,10 +528,6 @@ export async function getMonthlyRevenue() {
       console.error("Fallback for view_monthly_revenue failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get top 10 doctors with database view or JS fallback */
@@ -597,30 +535,6 @@ export async function getTopDoctorsAnalytics() {
   try {
     const { data, error } = await supabase.from('view_top_doctors').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_top_doctors missing, running JS fallback:", err.message)
-    const [docsRes, apptsRes] = await Promise.all([
-      supabase.from('doctors').select('id, full_name'),
-      supabase.from('appointments').select('doctor_id')
-    ])
-    if (docsRes.error) throw docsRes.error
-    if (apptsRes.error) throw apptsRes.error
-    const apptCounts = {}
-    apptsRes.data.forEach(a => {
-      if (!a.doctor_id) return
-      apptCounts[a.doctor_id] = (apptCounts[a.doctor_id] || 0) + 1
-    })
-    return docsRes.data.map(d => ({
-      id: d.id,
-      full_name: d.full_name,
-      appointment_count: apptCounts[d.id] || 0
-    })).sort((a, b) => b.appointment_count - a.appointment_count).slice(0, 10)
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         id: r.id,
@@ -652,10 +566,6 @@ export async function getTopDoctorsAnalytics() {
       console.error("Fallback for view_top_doctors failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get department-wise appointments with database view or JS fallback */
@@ -663,22 +573,6 @@ export async function getDepartmentAppointments() {
   try {
     const { data, error } = await supabase.from('view_department_appointments').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_department_appointments missing, running JS fallback:", err.message)
-    const { data, error } = await supabase.from('appointments').select('doctor:doctor_id ( specialization )')
-    if (error) throw error
-    const counts = {}
-    data.forEach(a => {
-      const dept = a.doctor?.specialization || 'General'
-      counts[dept] = (counts[dept] || 0) + 1
-    })
-    return Object.keys(counts).map(department => ({ department, count: counts[department] }))
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         department: r.department ?? r.specialization ?? 'General',
@@ -701,10 +595,6 @@ export async function getDepartmentAppointments() {
       console.error("Fallback for view_department_appointments failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get monthly registrations with database view or JS fallback */
@@ -712,23 +602,6 @@ export async function getMonthlyPatientRegistrations() {
   try {
     const { data, error } = await supabase.from('view_monthly_patient_registrations').select('*')
     if (error) throw error
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-    return data || []
-  } catch (err) {
-    console.warn("SQL View view_monthly_patient_registrations missing, running JS fallback:", err.message)
-    const { data, error } = await supabase.from('patient').select('registration_date')
-    if (error) throw error
-    const counts = {}
-    data.forEach(p => {
-      if (!p.registration_date) return
-      const month = p.registration_date.slice(0, 7) // YYYY-MM
-      counts[month] = (counts[month] || 0) + 1
-    })
-    return Object.keys(counts).sort().map(month => ({ month, count: counts[month] }))
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
     if (data && data.length > 0) {
       return data.map(r => ({
         month: (r.month && typeof r.month === 'string') ? r.month.slice(0, 7) : r.month,
@@ -752,10 +625,6 @@ export async function getMonthlyPatientRegistrations() {
       console.error("Fallback for view_monthly_patient_registrations failed:", fallbackErr.message || fallbackErr)
       return []
     }
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   }
 }
 /** Get revenue report cards summary with database function or JS fallback */
@@ -962,11 +831,6 @@ export async function adminCreateAppointment({ patient_id, doctor_id, branch_id,
     }])
   return appt
 }
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 // ── DOCTOR SCHEDULES ──────────────────────────────────────────────
 /**
@@ -1166,8 +1030,3 @@ export async function fetchBookedCountsForSchedules(doctorId, branchId, dates = 
   return counts;
 }
 
-
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358

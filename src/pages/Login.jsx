@@ -3,14 +3,7 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import BackButton from "../components/BackButton";
-<<<<<<< HEAD
 import { sendWelcomeSMS } from "../services/smsService";
-=======
-<<<<<<< Updated upstream
-=======
-import { sendWelcomeSMS } from "../services/smsService";
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const Login = () => {
   const navigate = useNavigate();
@@ -162,7 +155,7 @@ const Login = () => {
         </form>
 
         <p className="text-center text-gray-500 mt-6">
-          Don’t have an account?{" "}
+          Don't have an account?{" "}
           <Link
             to="/createaccount"
             className="text-blue-600 hover:underline font-semibold"
@@ -176,3 +169,4 @@ const Login = () => {
 };
 
 export default Login;
+

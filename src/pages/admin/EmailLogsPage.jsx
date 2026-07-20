@@ -56,7 +56,7 @@ function typeBadge(type) {
 }
 
 function fmtDate(ts) {
-  if (!ts) return "—";
+  if (!ts) return "\u2014";
   return new Date(ts).toLocaleString("en-IN", {
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
@@ -72,7 +72,7 @@ function StatCard({ icon: Icon, label, value, color }) {
       </div>
       <div>
         <p className="text-sm text-gray-500">{label}</p>
-        <p className="text-2xl font-bold text-gray-800">{value ?? "—"}</p>
+        <p className="text-2xl font-bold text-gray-800">{value ?? "\u2014"}</p>
       </div>
     </div>
   );
@@ -92,9 +92,9 @@ function DetailModal({ log, onClose }) {
           <Row label="Type"           value={typeBadge(log.email_type)} raw />
           <Row label="Status"         value={statusBadge(log.status)} raw />
           <Row label="Recipient"      value={log.recipient_email} />
-          <Row label="Appointment ID" value={log.appointment_id || "—"} mono />
-          <Row label="Patient ID"     value={log.patient_id || "—"} />
-          <Row label="Message ID"     value={log.message_id || "—"} mono />
+          <Row label="Appointment ID" value={log.appointment_id || "\u2014"} mono />
+          <Row label="Patient ID"     value={log.patient_id || "\u2014"} />
+          <Row label="Message ID"     value={log.message_id || "\u2014"} mono />
           <Row label="Provider"       value={log.provider || "resend"} />
           <Row label="Retry Count"    value={log.retry_count ?? 0} />
           {log.error_message && <Row label="Error" value={log.error_message} className="text-red-600" />}
@@ -164,15 +164,7 @@ export default function EmailLogsPage() {
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-<<<<<<< HEAD
     <Layout>
-=======
-<<<<<<< Updated upstream
-    <AdminLayout>
-=======
-    <Layout>
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       <div className="p-6 max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
@@ -294,20 +286,7 @@ export default function EmailLogsPage() {
           {/* Pagination */}
           {!loading && !error && total > PAGE_SIZE && (
             <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-sm text-gray-500">
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-              <span>{offset + 1}–{Math.min(page * PAGE_SIZE + PAGE_SIZE, total)} of {total}</span>
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
-              <span>
-  {page * PAGE_SIZE + 1}–
-  {Math.min(page * PAGE_SIZE + PAGE_SIZE, total)} of {total}
-</span>
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
+              <span>{page * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE + PAGE_SIZE, total)} of {total}</span>
               <div className="flex gap-2">
                 <button
                   disabled={page === 0}
@@ -332,14 +311,7 @@ export default function EmailLogsPage() {
 
       {/* Detail Modal */}
       <DetailModal log={selected} onClose={() => setSelected(null)} />
-<<<<<<< HEAD
     </Layout>
-=======
-<<<<<<< Updated upstream
-    </AdminLayout>
-=======
-    </Layout>
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
   );
 }
+

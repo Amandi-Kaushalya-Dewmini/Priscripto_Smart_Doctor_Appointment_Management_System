@@ -25,17 +25,8 @@ import {
   Activity,
   Upload,
 } from "lucide-react";
-<<<<<<< HEAD
+
 const STORAGE_BUCKET = "profile-pictures";
-=======
-<<<<<<< Updated upstream
-import { supabase } from "../../lib/supabase";
-import { getDashboardStats, getAdminProfile, updateAdminProfile } from "../../lib/api";
-import Sidebar from "../../components/admin/Sidebar";
-=======
-const STORAGE_BUCKET = "profile-pictures";
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
 
 const fadeUp = { hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0 } };
 
@@ -323,9 +314,9 @@ const AdminProfile = () => {
                   placeholder="Full Name"
                 />
               ) : (
-                <h2 className="text-2xl font-bold text-gray-800">{admin?.name || "—"}</h2>
+                <h2 className="text-2xl font-bold text-gray-800">{admin?.name || "\u2014"}</h2>
               )}
-              <p className="text-gray-400 text-sm mt-1">Member since {admin?.createdAt ? new Date(admin.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long" }) : "—"}</p>
+              <p className="text-gray-400 text-sm mt-1">Member since {admin?.createdAt ? new Date(admin.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long" }) : "\u2014"}</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -342,7 +333,7 @@ const AdminProfile = () => {
                       className="text-sm font-semibold text-gray-700 bg-transparent outline-none border-b border-blue-400 w-full mt-0.5"
                     />
                   ) : (
-                    <p className="text-sm font-semibold text-gray-700 truncate mt-0.5">{admin?.email || "—"}</p>
+                    <p className="text-sm font-semibold text-gray-700 truncate mt-0.5">{admin?.email || "\u2014"}</p>
                   )}
                 </div>
               </div>
@@ -382,7 +373,7 @@ const AdminProfile = () => {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">User ID</p>
-                  <p className="text-sm font-semibold text-gray-700 font-mono truncate mt-0.5 text-xs">{admin?.authId || "—"}</p>
+                  <p className="text-sm font-semibold text-gray-700 font-mono truncate mt-0.5 text-xs">{admin?.authId || "\u2014"}</p>
                 </div>
               </div>
             </div>
@@ -425,5 +416,4 @@ const AdminProfile = () => {
 };
 
 export default AdminProfile;
-
 

@@ -15,8 +15,8 @@ function Payment() {
   }, [location.state]);
 
   const doctorName = bookingDetails.doctorName || "Doctor";
-  const appointmentDate = bookingDetails.date || "—";
-  const appointmentTime = bookingDetails.time || "—";
+  const appointmentDate = bookingDetails.date || "\u2014";
+  const appointmentTime = bookingDetails.time || "\u2014";
   const amount = bookingDetails.amount || bookingDetails.fee || 0;
 
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -73,16 +73,6 @@ function Payment() {
         cardLast4: null,
       });
 
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-       // Step 3: Fire email notifications (fire-and-forget — non-blocking)
-      const patientEmail = profile.email || user.email || "";
-      const patientName  = profile.full_name || user.email || "Patient";
-
-      // 3a. Appointment confirmation to patient
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       // Step 3: Fire email + SMS notifications (fire-and-forget — non-blocking)
       const patientEmail =
         profile.email ||
@@ -103,24 +93,10 @@ function Payment() {
         );
       }
       // 3a. Appointment confirmation to patient (email + SMS)
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       sendConfirmationEmail({
         appointmentId: appointment.id,
         patientEmail,
         patientName,
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-        doctorName,
-        date: bookingDetails.date,
-        time: bookingDetails.time,
-        department: bookingDetails.department || "",
-        branch: bookingDetails.branchName || "",
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
         patientId: profile.id,
         phoneNumber: patientPhone,
         doctorName,
@@ -129,10 +105,6 @@ function Payment() {
         department: bookingDetails.department || "",
         branchName: bookingDetails.branchName || "",
         branchAddress: bookingDetails.branchAddress || "",
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       });
 
       // 3b. Doctor notification
@@ -142,21 +114,10 @@ function Payment() {
           doctorEmail: bookingDetails.doctorEmail,
           doctorName,
           patientName,
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-          date: bookingDetails.date,
-          time: bookingDetails.time,
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           appointmentDate: bookingDetails.date,
           appointmentTime: bookingDetails.time,
           department: bookingDetails.department || "",
           branchName: bookingDetails.branchName || "",
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           reason: bookingDetails.notes || "",
         });
       }
@@ -167,37 +128,17 @@ function Payment() {
           appointmentId: appointment.id,
           patientEmail,
           patientName,
-<<<<<<< HEAD
-=======
-<<<<<<< Updated upstream
-          doctorName,
-          date: bookingDetails.date,
-          time: bookingDetails.time,
-=======
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           patientId: profile.id,
           doctorName,
           appointmentDate: bookingDetails.date,
           appointmentTime: bookingDetails.time,
           branchName: bookingDetails.branchName || "",
-<<<<<<< HEAD
-=======
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
           amount: Number(amount),
           paymentMethod,
           paymentStatus,
         });
       }
-<<<<<<< HEAD
 
-=======
-<<<<<<< Updated upstream
-      
-=======
-
->>>>>>> Stashed changes
->>>>>>> 854f30ad14a1712720330690b9e3645dc958f358
       const successState = {
         bookingNumber: `APT-${String(appointment.id).slice(-6).toUpperCase() || "XXXXXX"}`,
         doctorName: doctorName,
