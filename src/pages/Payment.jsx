@@ -57,6 +57,7 @@ function Payment() {
         patient_id: profile.id,
         doctor_id: bookingDetails.doctorId,
         branch_id: bookingDetails.branchId,
+        schedule_id: bookingDetails.scheduleId || null,
         appointment_date: bookingDetails.date,
         appointment_time: bookingDetails.time,
         reason: bookingDetails.notes || "",
@@ -72,20 +73,54 @@ function Payment() {
         cardLast4: null,
       });
 
+<<<<<<< Updated upstream
        // Step 3: Fire email notifications (fire-and-forget — non-blocking)
       const patientEmail = profile.email || user.email || "";
       const patientName  = profile.full_name || user.email || "Patient";
 
       // 3a. Appointment confirmation to patient
+=======
+      // Step 3: Fire email + SMS notifications (fire-and-forget — non-blocking)
+      const patientEmail =
+        profile.email ||
+        user.email ||
+        bookingDetails.patientEmail ||
+        "";
+      const patientName = profile.full_name || user.email || "Patient";
+      const patientPhone = profile.phone || profile.phone_number || "";
+
+      if (!patientEmail) {
+        console.error("Patient email missing", {
+          profile,
+          user
+        });
+
+        throw new Error(
+          "Patient email not found. Please update your profile email."
+        );
+      }
+      // 3a. Appointment confirmation to patient (email + SMS)
+>>>>>>> Stashed changes
       sendConfirmationEmail({
         appointmentId: appointment.id,
         patientEmail,
         patientName,
+<<<<<<< Updated upstream
         doctorName,
         date: bookingDetails.date,
         time: bookingDetails.time,
         department: bookingDetails.department || "",
         branch: bookingDetails.branchName || "",
+=======
+        patientId: profile.id,
+        phoneNumber: patientPhone,
+        doctorName,
+        appointmentDate: bookingDetails.date,
+        appointmentTime: bookingDetails.time,
+        department: bookingDetails.department || "",
+        branchName: bookingDetails.branchName || "",
+        branchAddress: bookingDetails.branchAddress || "",
+>>>>>>> Stashed changes
       });
 
       // 3b. Doctor notification
@@ -95,8 +130,15 @@ function Payment() {
           doctorEmail: bookingDetails.doctorEmail,
           doctorName,
           patientName,
+<<<<<<< Updated upstream
           date: bookingDetails.date,
           time: bookingDetails.time,
+=======
+          appointmentDate: bookingDetails.date,
+          appointmentTime: bookingDetails.time,
+          department: bookingDetails.department || "",
+          branchName: bookingDetails.branchName || "",
+>>>>>>> Stashed changes
           reason: bookingDetails.notes || "",
         });
       }
@@ -107,17 +149,29 @@ function Payment() {
           appointmentId: appointment.id,
           patientEmail,
           patientName,
+<<<<<<< Updated upstream
           doctorName,
           date: bookingDetails.date,
           time: bookingDetails.time,
+=======
+          patientId: profile.id,
+          doctorName,
+          appointmentDate: bookingDetails.date,
+          appointmentTime: bookingDetails.time,
+          branchName: bookingDetails.branchName || "",
+>>>>>>> Stashed changes
           amount: Number(amount),
           paymentMethod,
           paymentStatus,
         });
       }
+<<<<<<< Updated upstream
       
+=======
+
+>>>>>>> Stashed changes
       const successState = {
-        bookingNumber: `APT-${appointment.id?.slice(-6)?.toUpperCase() || "XXXXXX"}`,
+        bookingNumber: `APT-${String(appointment.id).slice(-6).toUpperCase() || "XXXXXX"}`,
         doctorName: doctorName,
         appointmentDate: bookingDetails.date,
         appointmentTime: bookingDetails.time,

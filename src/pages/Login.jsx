@@ -3,6 +3,10 @@ import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import BackButton from "../components/BackButton";
+<<<<<<< Updated upstream
+=======
+import { sendWelcomeSMS } from "../services/smsService";
+>>>>>>> Stashed changes
 
 const Login = () => {
   const navigate = useNavigate();
@@ -46,6 +50,34 @@ const Login = () => {
       } else if (role === "doctor") {
         navigate("/");
       } else {
+        // Patient flow: check and send welcome SMS if not already sent
+        try {
+          const { data: patientProfile } = await supabase
+            .from("patient")
+            .select("*")
+            .eq("auth_id", data.user.id)
+            .single();
+
+          if (patientProfile && patientProfile.phone) {
+            // Check if welcome SMS already sent to prevent duplicates
+            const { data: existingSMS } = await supabase
+              .from("sms_logs")
+              .select("id")
+              .eq("patient_id", patientProfile.id)
+              .eq("sms_type", "welcome")
+              .limit(1);
+
+            if (!existingSMS || existingSMS.length === 0) {
+              await sendWelcomeSMS({
+                patientId: patientProfile.id,
+                name: patientProfile.full_name,
+                phone: patientProfile.phone,
+              });
+            }
+          }
+        } catch (smsErr) {
+          console.error("Error checking/sending login welcome SMS:", smsErr);
+        }
         navigate("/");
       }
     } catch (error) {

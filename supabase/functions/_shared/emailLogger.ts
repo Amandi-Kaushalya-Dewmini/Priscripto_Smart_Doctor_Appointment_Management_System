@@ -1,6 +1,10 @@
 // supabase/functions/_shared/emailLogger.ts
 // Writes email send results to the email_logs table
+<<<<<<< Updated upstream
 import { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+type SupabaseClient = any; // placeholder type for Supabase client
+>>>>>>> Stashed changes
 export interface EmailLogParams {
   appointmentId?: string | null;
   patientId?: number | null;

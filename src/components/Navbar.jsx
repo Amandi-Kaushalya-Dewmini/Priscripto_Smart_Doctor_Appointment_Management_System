@@ -111,8 +111,8 @@ const Navbar = () => {
     }
     try {
       const { data, error } = await supabase
-        .from("profiles").select("profile_image,full_name,role")
-        .eq("auth_id", u.id).single();
+        .from("admin").select("profile_image,full_name,role")
+        .eq("auth_id", u.id).maybeSingle();
       if (error || !data) {
         setProfile({ profile_image: null, full_name: u.user_metadata?.full_name || "", role: u.user_metadata?.role || "" });
         setProfileUrl(null);

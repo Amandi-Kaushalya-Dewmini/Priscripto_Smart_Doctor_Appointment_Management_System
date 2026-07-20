@@ -4,6 +4,7 @@ import { Bell, ChevronDown, Settings, UserCircle, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { supabase } from "../../lib/supabase";
+import BackButton from "../BackButton";
 
 function Layout({ children }) {
   const navigate = useNavigate();
@@ -15,30 +16,51 @@ function Layout({ children }) {
   const menuRef = useRef(null);
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchAdmin = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user || !isMounted) return;
 
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("admin")
           .select("full_name, role, profile_image")
           .eq("auth_id", user.id)
-          .single();
+          .maybeSingle();
+
+        if (error) {
+          console.error("Error fetching admin data:", error);
+        }
+
+        if (!isMounted) return;
 
         const name = data?.full_name || user.user_metadata?.full_name || "Admin";
         const role = data?.role || user.user_metadata?.role || "admin";
 
         setAdminName(name);
         setAdminRole(role);
-        setInitials(name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2));
+        
+        const computedInitials = name
+          .split(" ")
+          .filter(Boolean)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase()
+          .slice(0, 2);
+        setInitials(computedInitials || "A");
+
         if (data?.profile_image) setImgUrl(data.profile_image);
-      } catch {
-        /* silent */
+      } catch (err) {
+        console.error("Failed to fetch admin profile:", err);
       }
     };
 
     fetchAdmin();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -74,9 +96,12 @@ function Layout({ children }) {
         transition={{ duration: 0.4, ease: "easeOut" }}
       >
         <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-100 px-8 py-4 flex items-center justify-between shadow-sm">
-          <div>
-            <h2 className="text-lg font-bold text-gray-800">Admin Panel</h2>
-            <p className="text-xs text-gray-400">Priscripto Management System</p>
+          <div className="flex items-center gap-4">
+            <BackButton title="Home" fallbackRoute="/" />
+            <div>
+              <h2 className="text-lg font-bold text-gray-800">Admin Panel</h2>
+              <p className="text-xs text-gray-400">Priscripto Management System</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-4" ref={menuRef}>

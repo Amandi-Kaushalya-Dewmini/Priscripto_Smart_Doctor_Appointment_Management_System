@@ -34,6 +34,10 @@ import {
   getBranches,
   getPatients,
 } from "../../lib/api";
+<<<<<<< Updated upstream
+=======
+import { sendCancelledEmail, sendRescheduledEmail } from "../../lib/emailService";
+>>>>>>> Stashed changes
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const fmt = (dateStr) => {
@@ -473,6 +477,30 @@ const filtered = useMemo(() => {
       setAppointments((prev) =>
         prev.map((a) => a.id === appt.id ? { ...a, status: newStatus } : a)
       );
+<<<<<<< Updated upstream
+=======
+
+      // ── Fire email notification based on new status (fire-and-forget) ──
+      const patientEmail = appt.patient?.email || "";
+      const patientName  = appt.patient?.full_name || "Patient";
+      const doctorName   = appt.doctor?.full_name || "Doctor";
+      const department   = appt.doctor?.specialization || "";
+      const branchName   = appt.branch?.branch_name || "";
+
+      if (newStatus === "cancelled" && patientEmail) {
+        sendCancelledEmail({
+          appointmentId: appt.id,
+          patientEmail,
+          patientName,
+          patientId: appt.patient?.id || null,
+          doctorName,
+          department,
+          appointmentDate: appt.appointment_date,
+          appointmentTime: appt.appointment_time,
+          branchName,
+        });
+      }
+>>>>>>> Stashed changes
     } catch (err) { alert(err.message); }
     finally { setSaving(false); }
   };
@@ -716,11 +744,19 @@ const filtered = useMemo(() => {
                         className={`hover:bg-gray-50 transition-colors ${isCancelled ? "opacity-60" : ""}`}
                       >
                         {/* ID */}
+<<<<<<< Updated upstream
                         <td className="px-5 py-4">
                           <span className="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
                             {appt.id?.slice(-6)?.toUpperCase() ?? "—"}
                           </span>
                         </td>
+=======
+<td className="px-5 py-4">
+  <span className="text-xs font-mono font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded-lg">
+    {appt.id ? String(appt.id).slice(-6).toUpperCase() : "—"}
+  </span>
+</td>
+>>>>>>> Stashed changes
                         {/* Patient */}
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-2.5">

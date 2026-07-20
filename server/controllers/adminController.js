@@ -81,8 +81,8 @@ export async function updateAdminProfile(req, res) {
       {
         $set: {
           authId,
-          name: name ?? existing?.name ?? req.user.user_metadata?.full_name || "Admin",
-          email: email ?? existing?.email ?? req.user.email || "",
+          name: name ?? existing?.name ?? req.user.user_metadata?.full_name ?? "Admin",
+          email: email ?? existing?.email ?? req.user.email ?? "",
           phone: phone ?? existing?.phone ?? "",
           image: image ?? existing?.image ?? "",
           password: updates.password || existing?.password,

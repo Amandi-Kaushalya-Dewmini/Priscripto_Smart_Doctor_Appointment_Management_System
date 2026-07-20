@@ -164,7 +164,11 @@ export default function EmailLogsPage() {
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
+<<<<<<< Updated upstream
     <AdminLayout>
+=======
+    <Layout>
+>>>>>>> Stashed changes
       <div className="p-6 max-w-7xl mx-auto space-y-6">
 
         {/* Header */}
@@ -286,7 +290,14 @@ export default function EmailLogsPage() {
           {/* Pagination */}
           {!loading && !error && total > PAGE_SIZE && (
             <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-sm text-gray-500">
+<<<<<<< Updated upstream
               <span>{offset + 1}–{Math.min(page * PAGE_SIZE + PAGE_SIZE, total)} of {total}</span>
+=======
+              <span>
+  {page * PAGE_SIZE + 1}–
+  {Math.min(page * PAGE_SIZE + PAGE_SIZE, total)} of {total}
+</span>
+>>>>>>> Stashed changes
               <div className="flex gap-2">
                 <button
                   disabled={page === 0}
@@ -311,6 +322,10 @@ export default function EmailLogsPage() {
 
       {/* Detail Modal */}
       <DetailModal log={selected} onClose={() => setSelected(null)} />
+<<<<<<< Updated upstream
     </AdminLayout>
+=======
+    </Layout>
+>>>>>>> Stashed changes
   );
 }

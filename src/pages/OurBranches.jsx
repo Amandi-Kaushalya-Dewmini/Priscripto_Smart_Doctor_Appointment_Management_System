@@ -14,52 +14,67 @@ function OurBranches() {
     useState("All");
 
   useEffect(() => {
-    const fetchDoctors = async () => {
+    const fetchData = async () => {
       try {
-        const { data, error } = await supabase
-          .from("doctors")
-          .select("*")
-          .order("join_date", { ascending: false });
+        setLoading(true);
+        // Fetch active assignments with joined doctor & branch details
+        const { data: assignments, error: assignErr } = await supabase
+          .from("doctor_branches")
+          .select(`
+            id,
+            available_day,
+            start_time,
+            end_time,
+            room_number,
+            status,
+            doctors ( id, full_name, specialization, profile_image ),
+            branches ( id, branch_name )
+          `)
+          .eq("status", "active");
 
-        if (error) throw error;
-        setDoctors(data || []);
+        if (assignErr) throw assignErr;
+
+        // Map each assignment row into a flat card-friendly object
+        const mapped = (assignments || []).map((row) => ({
+          id: row.id,
+          doctor_id: row.doctors?.id,
+          full_name: row.doctors?.full_name || "Doctor",
+          specialization: row.doctors?.specialization || "General",
+          profile_image: row.doctors?.profile_image || null,
+          branch: row.branches?.branch_name || "Branch",
+          branch_id: row.branches?.id,
+          available_day: row.available_day || "Coming soon",
+          start_time: row.start_time,
+          end_time: row.end_time,
+          room_number: row.room_number,
+        }));
+
+        setDoctors(mapped);
+
+        // Extract unique branch names for the filter sidebar
+        const uniqueBranches = [
+          ...new Map(
+            (assignments || [])
+              .filter((r) => r.branches?.branch_name)
+              .map((r) => [r.branches.id, { id: r.branches.id, branch_name: r.branches.branch_name }])
+          ).values(),
+        ].sort((a, b) => a.branch_name.localeCompare(b.branch_name));
+
+        setBranches(uniqueBranches);
       } catch (err) {
-        console.error("Failed to load doctors:", err);
+        console.error("Failed to load branch assignments:", err);
         setError(err?.message || "Unable to load doctors at the moment.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchDoctors();
-  }, []);
-
-  useEffect(() => {
-    const fetchBranches = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("branches")
-          .select("id,branch_name")
-          .order("branch_name", { ascending: true });
-
-        if (error) throw error;
-        setBranches(data || []);
-      } catch (err) {
-        console.warn("Failed to load branch list:", err);
-      }
-    };
-
-    fetchBranches();
+    fetchData();
   }, []);
 
   const branchOptions = [
     "All",
-    ...new Set(
-      (branches.length > 0
-        ? branches.map((branch) => branch.branch_name)
-        : doctors.map((doctor) => doctor.branch || doctor.branch_name)
-      ).filter(Boolean)
-    ),
+    ...branches.map((b) => b.branch_name),
   ];
 
   const specializationOptions = [
@@ -67,29 +82,42 @@ function OurBranches() {
     ...Array.from(
       new Set(
         doctors
-          .map((doctor) => doctor.specialization || doctor.specialization_name)
+          .map((doctor) => doctor.specialization)
           .filter(Boolean)
       )
     ),
   ];
 
   const getDoctorName = (doctor) =>
-    doctor.full_name || doctor.name || doctor.display_name || "Doctor";
+    doctor.full_name || "Doctor";
 
   const getDoctorBranch = (doctor) =>
-    doctor.branch || doctor.branch_name || "Branch";
+    doctor.branch || "Branch";
 
   const getDoctorSpecialization = (doctor) =>
-    doctor.specialization || doctor.specialization_name || "General";
+    doctor.specialization || "General";
 
   const getDoctorDate = (doctor) =>
-    doctor.available_date || doctor.date || "Coming soon";
+    doctor.available_day || "Coming soon";
 
-  const getDoctorTime = (doctor) =>
-    doctor.available_time || doctor.time || "Check availability";
+  const fmtTime = (t) => {
+    if (!t) return "";
+    const [h, m] = t.split(":");
+    const hour = parseInt(h, 10);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const h12 = hour % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+  };
+
+  const getDoctorTime = (doctor) => {
+    if (doctor.start_time && doctor.end_time) {
+      return `${fmtTime(doctor.start_time)} - ${fmtTime(doctor.end_time)}`;
+    }
+    return "Check availability";
+  };
 
   const getDoctorImage = (doctor) =>
-    doctor.profile_image || doctor.image || "/src/assets/doc5.png";
+    doctor.profile_image || "/src/assets/doc5.png";
 
   const filteredDoctors = doctors.filter((doctor) => {
     const branchMatch =
@@ -197,7 +225,9 @@ function OurBranches() {
             </div>
           ) : filteredDoctors.length === 0 ? (
             <div className="lg:col-span-3 col-span-1 text-center py-10 text-gray-600">
-              No doctors match the selected filters.
+              {selectedBranch !== "All"
+                ? "No doctors available at this branch."
+                : "No doctors match the selected filters."}
             </div>
           ) : (
             filteredDoctors.map((doctor) => (
@@ -238,7 +268,7 @@ function OurBranches() {
 
                     <p>
                       <span className="font-semibold">
-                        Available Date:
+                        Available Day:
                       </span>{" "}
                       {getDoctorDate(doctor)}
                     </p>
@@ -252,7 +282,7 @@ function OurBranches() {
                   </div>
 
                   {/* Button */}
-                  <Link to={`/appointment/${doctor.id}`}>
+                  <Link to={`/appointment/${doctor.doctor_id}`}>
                     <button className="mt-6 w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">
                       Book Appointment
                     </button>

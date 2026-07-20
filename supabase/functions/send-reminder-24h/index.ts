@@ -1,8 +1,21 @@
 // supabase/functions/send-reminder-24h/index.ts
 // Scheduled: every hour via pg_cron or external cron
 // Sends reminder emails to patients with appointments 24h from now
+<<<<<<< Updated upstream
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+// Deno and Supabase stubs for TypeScript
+type Request = any;
+type Response = any;
+function serve(handler: (req: Request) => Promise<Response> | Response): void { }
+
+declare const Deno: { env: { get(key: string): string | undefined } };
+
+type SupabaseClient = any;
+function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
+
+>>>>>>> Stashed changes
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { reminder24Template } from "../_shared/templates.ts";

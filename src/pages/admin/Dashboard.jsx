@@ -5,7 +5,11 @@ import {
   Stethoscope, Users, Building2, CalendarDays,
   Shield, TrendingUp, Clock, CheckCircle,
   XCircle, AlertCircle, Loader2, RefreshCw,
+<<<<<<< Updated upstream
  Activity, BarChart3, PieChart, LineChart,
+=======
+  Activity, BarChart3, PieChart, LineChart,
+>>>>>>> Stashed changes
 } from "lucide-react";
 import {
   Chart as ChartJS,
@@ -14,7 +18,11 @@ import {
 } from "chart.js";
 import { Line, Bar, Pie, Doughnut } from "react-chartjs-2";
 
+<<<<<<< Updated upstream
 import { getDashboardStats, getAppointmentsAdmin } from "../../lib/api";
+=======
+import { getDashboardStats, getAppointments } from "../../lib/api";
+>>>>>>> Stashed changes
 import {
   getMonthlyAppointments,
   getAppointmentStatusDistribution,
@@ -59,28 +67,36 @@ function padMonths(data, valueKey) {
 /* ── animation variant ── */
 const fadeUp = (delay = 0) => ({
   hidden: { opacity: 0, y: 24 },
-  show:   { opacity: 1, y: 0, transition: { delay, duration: 0.4, ease: "easeOut" } },
+  show: { opacity: 1, y: 0, transition: { delay, duration: 0.4, ease: "easeOut" } },
 });
 
 /* ── stat card config ── */
 const STATS = [
+<<<<<<< Updated upstream
 { key: "doctors",           label: "Total Doctors",    Icon: Stethoscope, gradient: "from-blue-500 to-blue-600"    },
   { key: "patients",          label: "Patients",         Icon: Users,       gradient: "from-emerald-500 to-emerald-600" },
   { key: "branches",          label: "Branches",         Icon: Building2,   gradient: "from-violet-500 to-violet-600"  },
   { key: "todayAppointments", label: "Today's Bookings", Icon: CalendarDays,gradient: "from-amber-500 to-amber-600"   },
+=======
+  { key: "doctors", label: "Total Doctors", Icon: Stethoscope, gradient: "from-blue-500 to-blue-600" },
+  { key: "patients", label: "Patients", Icon: Users, gradient: "from-emerald-500 to-emerald-600" },
+  { key: "branches", label: "Branches", Icon: Building2, gradient: "from-violet-500 to-violet-600" },
+  { key: "todayAppointments", label: "Today's Bookings", Icon: CalendarDays, gradient: "from-amber-500 to-amber-600" },
+>>>>>>> Stashed changes
 ];
 
 /* ── appointment status helpers ── */
 const statusMap = {
-  confirmed:   { label: "Confirmed",   color: "bg-emerald-100 text-emerald-700", Icon: CheckCircle  },
-  pending:     { label: "Pending",     color: "bg-amber-100 text-amber-700",    Icon: Clock        },
-  cancelled:   { label: "Cancelled",   color: "bg-red-100 text-red-700",        Icon: XCircle      },
-  rescheduled: { label: "Rescheduled", color: "bg-blue-100 text-blue-700",      Icon: RefreshCw    },
+  confirmed: { label: "Confirmed", color: "bg-emerald-100 text-emerald-700", Icon: CheckCircle },
+  pending: { label: "Pending", color: "bg-amber-100 text-amber-700", Icon: Clock },
+  cancelled: { label: "Cancelled", color: "bg-red-100 text-red-700", Icon: XCircle },
+  rescheduled: { label: "Rescheduled", color: "bg-blue-100 text-blue-700", Icon: RefreshCw },
 };
 const getStatus = (s) => statusMap[s?.toLowerCase()] || { label: s, color: "bg-gray-100 text-gray-600", Icon: Activity };
 
 /* ══════════════════════════════════════════════════════════════════ */
 function Dashboard() {
+<<<<<<< Updated upstream
   const [stats,         setStats]        = useState(null);
   const [appointments,  setAppointments] = useState([]);
   const [adminName,     setAdminName]    = useState("");
@@ -97,15 +113,44 @@ function Dashboard() {
   const [monthlyRegs,    setMonthlyRegs]    = useState([]);
   useEffect(() => { load(); loadCharts(); }, []);
 
+=======
+  const [stats, setStats] = useState(null);
+  const [appointments, setAppointments] = useState([]);
+  const [adminName, setAdminName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [chartsLoading, setChartsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const load = async () => {
+  /* ── Chart data state ── */
+  const [monthlyAppts, setMonthlyAppts] = useState([]);
+  const [statusDist, setStatusDist] = useState([]);
+  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
+  const [topDoctors, setTopDoctors] = useState([]);
+  const [deptAppts, setDeptAppts] = useState([]);
+  const [monthlyRegs, setMonthlyRegs] = useState([]);
+  useEffect(() => { loadAll(); }, []);
+>>>>>>> Stashed changes
+
+  const loadAll = async () => {
     try {
       setLoading(true);
+      setChartsLoading(true);
       setError(null);
 
-      const [userRes, statsRes, apptsRes] = await Promise.allSettled([
+      const [
+        userRes,
+        statsRes,
+        apptsRes,
+        maRes,
+        sdRes,
+        mrRes,
+        tdRes,
+        daRes,
+        mprRes
+      ] = await Promise.all([
         supabase.auth.getUser(),
         getDashboardStats(),
+<<<<<<< Updated upstream
         getAppointmentsAdmin(8),
       ]);
 
@@ -129,13 +174,143 @@ function Dashboard() {
           patient: { full_name: appt.patientName || "Unknown Patient" },
           doctor: { full_name: appt.doctorName || "Doctor", specialization: "" },
         })));
+=======
+        getAppointments(8),
+        getMonthlyAppointments(),
+        getAppointmentStatusDistribution(),
+        getMonthlyRevenue(),
+        getTopDoctorsAnalytics(),
+        getDepartmentAppointments(),
+        getMonthlyPatientRegistrations()
+      ]);
+
+      // 1. User
+      const user = userRes.data?.user;
+      if (user) {
+        const { data: adminRow } = await supabase
+          .from("admin").select("full_name").eq("auth_id", user.id).maybeSingle();
+        setAdminName(adminRow?.full_name || user.user_metadata?.full_name || "Admin");
+>>>>>>> Stashed changes
       }
+
+      // 2. Stats
+      setStats(statsRes);
+
+      // 3. Appointments
+      const rows = apptsRes || [];
+      setAppointments(rows.map((appt) => ({
+        id: appt.id,
+        status: appt.status || "pending",
+        appointment_date: appt.appointment_date,
+        appointment_time: appt.appointment_time,
+        bookingNumber: appt.token_number ? `APT-${appt.token_number}` : "",
+        patient: appt.patient || { full_name: "Unknown Patient" },
+        doctor: appt.doctor || { full_name: "Doctor", specialization: "" },
+      })));
+
+      // 4. Charts
+      setMonthlyAppts(maRes || []);
+      setStatusDist(sdRes || []);
+      setMonthlyRevenue(mrRes || []);
+      setTopDoctors(tdRes || []);
+      setDeptAppts(daRes || []);
+      setMonthlyRegs(mprRes || []);
+
     } catch (err) {
-      setError(err.message);
+      console.error("Dashboard loadAll error:", err);
+      setError(err.message || "Failed to load dashboard data. Please try again.");
     } finally {
       setLoading(false);
+      setChartsLoading(false);
     }
   };
+  /* ─────────── Chart datasets ─────────── */
+  // 1. Monthly Appointments — Line
+  const monthlyApptsData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "Appointments",
+      data: padMonths(monthlyAppts, "count"),
+      fill: true,
+      tension: 0.4,
+      borderColor: "#3b82f6",
+      backgroundColor: "rgba(59,130,246,0.12)",
+      pointBackgroundColor: "#3b82f6",
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }],
+  };
+  // 2. Status Distribution — Pie
+  const statusColors = { pending: "#f59e0b", confirmed: "#10b981", completed: "#3b82f6", cancelled: "#ef4444" };
+  const statusLabels = statusDist.map(s => s.status?.charAt(0).toUpperCase() + s.status?.slice(1));
+  const statusData = {
+    labels: statusLabels,
+    datasets: [{
+      data: statusDist.map(s => s.count),
+      backgroundColor: statusDist.map(s => statusColors[s.status?.toLowerCase()] || "#8b5cf6"),
+      borderWidth: 2,
+      borderColor: "#fff",
+      hoverOffset: 6,
+    }],
+  };
+  // 3. Monthly Revenue — Bar
+  const monthlyRevData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "Revenue ($)",
+      data: padMonths(monthlyRevenue, "revenue"),
+      backgroundColor: "rgba(16,185,129,0.8)",
+      borderRadius: 8,
+      hoverBackgroundColor: "#10b981",
+    }],
+  };
+  // 4. Top Doctors — Horizontal Bar
+  const topDocsSorted = [...topDoctors].sort((a, b) => b.appointment_count - a.appointment_count).slice(0, 10);
+  const topDocsData = {
+    labels: topDocsSorted.map(d => d.full_name || `Doctor #${d.id}`),
+    datasets: [{
+      label: "Appointments",
+      data: topDocsSorted.map(d => d.appointment_count || 0),
+      backgroundColor: [
+        "rgba(59,130,246,0.8)", "rgba(139,92,246,0.8)", "rgba(16,185,129,0.8)",
+        "rgba(245,158,11,0.8)", "rgba(239,68,68,0.8)", "rgba(20,184,166,0.8)",
+        "rgba(236,72,153,0.8)", "rgba(99,102,241,0.8)", "rgba(251,146,60,0.8)",
+        "rgba(52,211,153,0.8)",
+      ],
+      borderRadius: 6,
+    }],
+  };
+  // 5. Department — Doughnut
+  const deptColors = [
+    "#3b82f6", "#8b5cf6", "#10b981", "#f59e0b", "#ef4444",
+    "#14b8a6", "#ec4899", "#6366f1", "#fb923c", "#34d399",
+  ];
+  const deptData = {
+    labels: deptAppts.map(d => d.department || "General"),
+    datasets: [{
+      data: deptAppts.map(d => d.count),
+      backgroundColor: deptColors.slice(0, deptAppts.length),
+      borderWidth: 2,
+      borderColor: "#fff",
+      hoverOffset: 6,
+    }],
+  };
+  // 6. New Patient Registrations — Line
+  const monthlyRegsData = {
+    labels: MONTH_LABELS,
+    datasets: [{
+      label: "New Patients",
+      data: padMonths(monthlyRegs, "count"),
+      fill: true,
+      tension: 0.4,
+      borderColor: "#8b5cf6",
+      backgroundColor: "rgba(139,92,246,0.12)",
+      pointBackgroundColor: "#8b5cf6",
+      pointRadius: 4,
+      pointHoverRadius: 6,
+    }],
+  };
+  /* ─────────── Render ─────────── */
 
    const loadCharts = async () => {
     try {
@@ -276,7 +451,11 @@ function Dashboard() {
           </motion.div>
 
           {/* Stat Cards */}
+<<<<<<< Updated upstream
             <motion.div variants={fadeUp(0.05)} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+=======
+          <motion.div variants={fadeUp(0.05)} className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+>>>>>>> Stashed changes
             {STATS.map(({ key, label, Icon, gradient }, i) => (
               <motion.div key={key}
                 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
@@ -370,7 +549,11 @@ function Dashboard() {
 
 
           {/* Recent Appointments */}
+<<<<<<< Updated upstream
            <motion.div variants={fadeUp(0.25)} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+=======
+          <motion.div variants={fadeUp(0.25)} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+>>>>>>> Stashed changes
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-50">
               <div>
                 <h2 className="text-lg font-bold text-gray-800">Recent Appointments</h2>
@@ -383,6 +566,7 @@ function Dashboard() {
               <div className="flex flex-col items-center justify-center py-16 text-gray-300">
                 <CalendarDays size={48} className="mb-3" />
                 <p className="text-sm font-medium">No appointments yet</p>
+                <p className="text-xs text-gray-400 mt-0.5">Total Appointments: {appointments.length}</p>
               </div>
             ) : (
               <div className="divide-y divide-gray-50">

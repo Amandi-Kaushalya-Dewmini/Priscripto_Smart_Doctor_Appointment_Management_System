@@ -13,30 +13,31 @@ import {
   updateDoctor, updatePatient, updateAdmin,
   deleteDoctor, deletePatient, deleteAdmin
 } from "../../lib/api";
+import AddUser from "../../components/admin/AddUser";
 
 /* ── role badge config ── */
 const ROLE_STYLES = {
-  admin:   { label: "Admin",   bg: "bg-violet-100 text-violet-700",  Icon: Shield      },
-  doctor:  { label: "Doctor",  bg: "bg-blue-100   text-blue-700",    Icon: Stethoscope },
-  patient: { label: "Patient", bg: "bg-emerald-100 text-emerald-700",Icon: Users       },
+  admin: { label: "Admin", bg: "bg-violet-100 text-violet-700", Icon: Shield },
+  doctor: { label: "Doctor", bg: "bg-blue-100   text-blue-700", Icon: Stethoscope },
+  patient: { label: "Patient", bg: "bg-emerald-100 text-emerald-700", Icon: Users },
 };
 const roleStyle = (r) => ROLE_STYLES[r?.toLowerCase()] || { label: r, bg: "bg-gray-100 text-gray-600", Icon: Users };
 
 const STATUS_STYLES = {
-  active:   "bg-emerald-100 text-emerald-700",
+  active: "bg-emerald-100 text-emerald-700",
   inactive: "bg-red-100 text-red-600",
 };
 
 /* ══════════════════════════════════════════════════════════════════ */
 const ManageUsers = () => {
-  const [all,        setAll]        = useState([]);
-  const [loading,    setLoading]    = useState(true);
-  const [error,      setError]      = useState(null);
-  const [filter,     setFilter]     = useState("All");
+  const [all, setAll] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [filter, setFilter] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
-  const [editUser,   setEditUser]   = useState(null);  // user being edited
-  const [editForm,   setEditForm]   = useState({ full_name: "", email: "", phone: "" });
-  const [deleteId,   setDeleteId]   = useState(null);  // id pending delete confirm
+  const [editUser, setEditUser] = useState(null);  // user being edited
+  const [editForm, setEditForm] = useState({ full_name: "", email: "", phone: "" });
+  const [deleteId, setDeleteId] = useState(null);  // id pending delete confirm
 
   const load = useCallback(async () => {
     try {
@@ -49,8 +50,8 @@ const ManageUsers = () => {
       ]);
 
       const combined = [
-        ...(admins   || []).map(u => ({ ...u, _role: "admin",   _status: "active",   _displayId: `A-${u.id}` })),
-        ...(doctors  || []).map(u => ({ ...u, _role: "doctor",  _status: u.status || "active", _displayId: `D-${u.id}` })),
+        ...(admins || []).map(u => ({ ...u, _role: "admin", _status: "active", _displayId: `A-${u.id}` })),
+        ...(doctors || []).map(u => ({ ...u, _role: "doctor", _status: u.status || "active", _displayId: `D-${u.id}` })),
         ...(patients || []).map(u => ({ ...u, _role: "patient", _status: u.status || "active", _displayId: `P-${u.id}` })),
       ];
       setAll(combined);
@@ -65,11 +66,11 @@ const ManageUsers = () => {
 
   /* ── filter + search ── */
   const filtered = all.filter(u => {
-    const matchRole   = filter === "All" || u._role === filter.toLowerCase();
-    const term        = searchTerm.toLowerCase();
+    const matchRole = filter === "All" || u._role === filter.toLowerCase();
+    const term = searchTerm.toLowerCase();
     const matchSearch = !term ||
       (u.full_name || "").toLowerCase().includes(term) ||
-      (u.email     || "").toLowerCase().includes(term);
+      (u.email || "").toLowerCase().includes(term);
     return matchRole && matchSearch;
   });
 
@@ -123,7 +124,7 @@ const ManageUsers = () => {
   };
 
   const getInitials = (name) =>
-    (name || "?").split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    (name || "?").split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2) || "?";
 
   const FILTERS = ["All", "Admin", "Doctor", "Patient"];
 
@@ -149,7 +150,7 @@ const ManageUsers = () => {
             <button onClick={load} className="p-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-500 transition-all">
               <RefreshCw size={16} />
             </button>
-            <Link to="/AddUser">
+            <Link to="/admin/AddUser">
               <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl shadow-sm transition-all text-sm font-semibold">
                 <UserPlus size={16} /> Add User
               </button>
@@ -171,11 +172,10 @@ const ManageUsers = () => {
           <div className="flex gap-2 flex-wrap">
             {FILTERS.map(f => (
               <button key={f} onClick={() => setFilter(f)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-                  filter === f
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                }`}>{f}</button>
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${filter === f
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                  }`}>{f}</button>
             ))}
           </div>
         </div>
@@ -291,7 +291,7 @@ const ManageUsers = () => {
               <div className="space-y-4">
                 {[
                   { label: "Full Name", key: "full_name", type: "text" },
-                  { label: "Phone",     key: "phone",     type: "tel"  },
+                  { label: "Phone", key: "phone", type: "tel" },
                 ].map(({ label, key, type }) => (
                   <div key={key}>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">{label}</label>

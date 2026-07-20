@@ -1,10 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { getCurrentUser } from "../lib/auth";
 import { formatDoctorName } from "../lib/formatters";
 import BackButton from "../components/BackButton";
+<<<<<<< Updated upstream
+=======
+import { fetchDoctorSchedule, fetchAppointments } from "../lib/api";
+import { generateTimeSlots, getAvailableSlots, getAvailableDates } from "../lib/scheduleHelpers";
+>>>>>>> Stashed changes
 
 const BookAppointment = () => {
   const navigate = useNavigate();
@@ -21,6 +26,11 @@ const BookAppointment = () => {
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
   const [error, setError] = useState(null);
+
+  // Scheduling states
+  const [schedules, setSchedules] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
   useEffect(() => {
     const fetchDropdownData = async () => {
@@ -74,6 +84,160 @@ const BookAppointment = () => {
     return doctor?.profile_image || "/src/assets/doc10.png";
   };
 
+  // Local time & date formatters
+  const formatDateDisplay = (dateStr) => {
+    if (!dateStr) return "";
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  const fmtTime = (t) => {
+    if (!t) return "—";
+    const [h, m] = t.split(":");
+    const hour = parseInt(h, 10);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const h12 = hour % 12 || 12;
+    return `${h12}:${m} ${ampm}`;
+  };
+
+  // Fetch doctor schedules and existing appointments
+  useEffect(() => {
+    if (!activeDoctorId || !selectedBranchId) {
+      setSchedules([]);
+      setAppointments([]);
+      return;
+    }
+
+    const loadSchedulesAndAppointments = async () => {
+      try {
+        setLoadingSlots(true);
+        const [schedsData, apptsData] = await Promise.all([
+          fetchDoctorSchedule(activeDoctorId, selectedBranchId),
+          fetchAppointments(activeDoctorId, selectedBranchId),
+        ]);
+        setSchedules(schedsData || []);
+        setAppointments(apptsData || []);
+      } catch (err) {
+        console.error("Failed to load doctor schedule or appointments:", err);
+      } finally {
+        setLoadingSlots(false);
+      }
+    };
+
+    loadSchedulesAndAppointments();
+  }, [activeDoctorId, selectedBranchId]);
+
+  // Real-time subscription to appointments and schedules
+  useEffect(() => {
+    if (!activeDoctorId || !selectedBranchId) return;
+
+    const handleAppointmentsChange = async () => {
+      try {
+        const apptsData = await fetchAppointments(activeDoctorId, selectedBranchId);
+        setAppointments(apptsData || []);
+      } catch (err) {
+        console.error("Realtime appointments update failed:", err);
+      }
+    };
+
+    const handleSchedulesChange = async () => {
+      try {
+        const schedsData = await fetchDoctorSchedule(activeDoctorId, selectedBranchId);
+        setSchedules(schedsData || []);
+      } catch (err) {
+        console.error("Realtime schedules update failed:", err);
+      }
+    };
+
+    // Listen for any appointments modifications for this doctor
+    const appointmentsChannel = supabase
+      .channel(`booking-appointments-${activeDoctorId}-${selectedBranchId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "appointments",
+          filter: `doctor_id=eq.${activeDoctorId}`,
+        },
+        handleAppointmentsChange
+      )
+      .subscribe();
+
+    // Listen for any schedules modifications for this doctor
+    const schedulesChannel = supabase
+      .channel(`booking-schedules-${activeDoctorId}-${selectedBranchId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "doctor_schedules",
+          filter: `doctor_id=eq.${activeDoctorId}`,
+        },
+        handleSchedulesChange
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(appointmentsChannel);
+      supabase.removeChannel(schedulesChannel);
+    };
+  }, [activeDoctorId, selectedBranchId]);
+
+  // Compute available dates
+  const availableDates = useMemo(() => {
+    return getAvailableDates(schedules, appointments);
+  }, [schedules, appointments]);
+
+  // Compute available slots for selected date
+  const availableTimeSlots = useMemo(() => {
+    if (!appointmentDate || schedules.length === 0) return [];
+    const schedForDate = schedules.find((s) => s.available_date === appointmentDate);
+    if (!schedForDate) return [];
+    const allSlots = generateTimeSlots(
+      schedForDate.start_time,
+      schedForDate.end_time,
+      schedForDate.slot_duration
+    );
+    return getAvailableSlots(allSlots, appointmentDate, appointments);
+  }, [appointmentDate, schedules, appointments]);
+
+  // Selected schedule ID
+  const selectedSchedule = useMemo(() => {
+    return schedules.find((s) => s.available_date === appointmentDate);
+  }, [appointmentDate, schedules]);
+
+  // Auto-selection of earliest date when availableDates updates
+  useEffect(() => {
+    if (availableDates.length > 0) {
+      if (!appointmentDate || !availableDates.includes(appointmentDate)) {
+        setAppointmentDate(availableDates[0]);
+      }
+    } else {
+      setAppointmentDate("");
+    }
+  }, [availableDates]);
+
+  // Auto-selection of first slot when availableTimeSlots updates
+  useEffect(() => {
+    if (availableTimeSlots.length > 0) {
+      if (!appointmentTime || !availableTimeSlots.includes(appointmentTime)) {
+        setAppointmentTime(availableTimeSlots[0]);
+      }
+    } else {
+      setAppointmentTime("");
+    }
+  }, [availableTimeSlots]);
+
+  // Disable button / show status when no slots are available
+  const hasNoAvailability = activeDoctorId && selectedBranchId && !loadingSlots && availableDates.length === 0;
+
   const handleBookAppointment = async (e) => {
     e.preventDefault();
 
@@ -114,6 +278,7 @@ const BookAppointment = () => {
         branchName: branch ? branch.branch_name : "Branch",
         date: appointmentDate,
         time: appointmentTime,
+        scheduleId: selectedSchedule?.id || null,
         amount,
         notes,
       };
@@ -244,14 +409,34 @@ const BookAppointment = () => {
             <label className="block text-gray-700 font-medium mb-2">
               Appointment Date
             </label>
-
-            <input
+            <select
               required
-              type="date"
               value={appointmentDate}
               onChange={(e) => setAppointmentDate(e.target.value)}
+              disabled={loading || loadingSlots || availableDates.length === 0}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            >
+              {activeDoctorId && selectedBranchId ? (
+                loadingSlots ? (
+                  <option value="">Loading available dates...</option>
+                ) : schedules.length === 0 ? (
+                  <option value="">No schedules available.</option>
+                ) : availableDates.length === 0 ? (
+                  <option value="">No available dates.</option>
+                ) : (
+                  <>
+                    <option value="">Select Date</option>
+                    {availableDates.map((d) => (
+                      <option key={d} value={d}>
+                        {formatDateDisplay(d)}
+                      </option>
+                    ))}
+                  </>
+                )
+              ) : (
+                <option value="">Select Doctor and Branch first</option>
+              )}
+            </select>
           </div>
 
           {/* Time */}
@@ -259,14 +444,30 @@ const BookAppointment = () => {
             <label className="block text-gray-700 font-medium mb-2">
               Appointment Time
             </label>
-
-            <input
+            <select
               required
-              type="time"
               value={appointmentTime}
               onChange={(e) => setAppointmentTime(e.target.value)}
+              disabled={loading || loadingSlots || !appointmentDate || availableTimeSlots.length === 0}
               className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            >
+              {appointmentDate ? (
+                availableTimeSlots.length === 0 ? (
+                  <option value="">No available time slots.</option>
+                ) : (
+                  <>
+                    <option value="">Select Time</option>
+                    {availableTimeSlots.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {fmtTime(slot)}
+                      </option>
+                    ))}
+                  </>
+                )
+              ) : (
+                <option value="">Select Date first</option>
+              )}
+            </select>
           </div>
 
           {/* Notes */}
@@ -284,11 +485,18 @@ const BookAppointment = () => {
             ></textarea>
           </div>
 
+          {/* Availability error status */}
+          {hasNoAvailability && (
+            <div className="text-red-500 text-sm font-semibold text-center p-3 bg-red-50 rounded-lg border border-red-200">
+              No available appointments for this doctor.
+            </div>
+          )}
+
           {/* Button */}
           <button
             type="submit"
-            disabled={loading || booking}
-            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-300 disabled:bg-gray-400"
+            disabled={loading || booking || hasNoAvailability || !appointmentDate || !appointmentTime}
+            className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition duration-300 disabled:bg-gray-400 cursor-pointer"
           >
             {loading ? "Loading..." : booking ? "Booking..." : "Book Appointment"}
           </button>

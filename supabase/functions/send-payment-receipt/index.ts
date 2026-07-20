@@ -1,6 +1,19 @@
 // supabase/functions/send-payment-receipt/index.ts
+<<<<<<< Updated upstream
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+// Deno and Supabase stubs for TypeScript
+type Request = any;
+type Response = any;
+function serve(handler: (req: Request) => Promise<Response> | Response): void { }
+
+declare const Deno: { env: { get(key: string): string | undefined } };
+
+type SupabaseClient = any;
+function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
+
+>>>>>>> Stashed changes
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { paymentReceiptTemplate } from "../_shared/templates.ts";
@@ -8,6 +21,10 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+<<<<<<< Updated upstream
+=======
+export const config = { verify_jwt: false };
+>>>>>>> Stashed changes
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {

@@ -1,8 +1,21 @@
 // supabase/functions/send-reminder-2h/index.ts
 // Scheduled: every 15 minutes via pg_cron
 // Sends 2-hour reminder emails to patients
+<<<<<<< Updated upstream
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+// Deno and Supabase stubs for TypeScript
+type Request = any;
+type Response = any;
+function serve(handler: (req: Request) => Promise<Response> | Response): void { }
+
+declare const Deno: { env: { get(key: string): string | undefined } };
+
+type SupabaseClient = any;
+function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
+
+>>>>>>> Stashed changes
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { reminder2hTemplate } from "../_shared/templates.ts";
@@ -24,7 +37,11 @@ serve(async (req: Request) => {
       .from("appointments")
       .select(`
         id, appointment_date, appointment_time, status,
+<<<<<<< Updated upstream
         patient:patient_id ( id, full_name, email ),
+=======
+        patient:patient_id ( id, full_name, email, phone ),
+>>>>>>> Stashed changes
         doctor:doctor_id ( id, full_name, specialization ),
         branch:branch_id ( id, branch_name )
       `)
@@ -41,7 +58,11 @@ serve(async (req: Request) => {
     let failed = 0;
     let skipped = 0;
     for (const appt of appointments) {
+<<<<<<< Updated upstream
       const patient = appt.patient as { id: number; full_name: string; email: string } | null;
+=======
+      const patient = appt.patient as { id: number; full_name: string; email: string; phone?: string } | null;
+>>>>>>> Stashed changes
       const doctor = appt.doctor as { full_name: string; specialization: string } | null;
       const branch = appt.branch as { branch_name: string } | null;
       if (!patient?.email || !appt.appointment_time) { skipped++; continue; }
@@ -70,6 +91,35 @@ serve(async (req: Request) => {
         subject: `🔔 Your Appointment is in ~2 Hours — ${appt.appointment_time}`,
         html,
       });
+<<<<<<< Updated upstream
+=======
+      // Send SMS reminder if phone available
+      if (patient.phone) {
+        try {
+          const smsResponse = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-sms-notification`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
+            },
+            body: JSON.stringify({
+              type: "reminder_2h",
+              phoneNumber: patient.phone,
+              appointmentId: appt.id,
+              patientName: patient.full_name,
+              doctorName: doctor?.full_name,
+              appointmentDate: appt.appointment_date,
+              appointmentTime: appt.appointment_time,
+              branchName: branch?.branch_name,
+            }),
+          });
+          // optionally log sms result
+          console.log("[send-reminder-2h] SMS result", await smsResponse.json());
+        } catch (smsErr) {
+          console.error("[send-reminder-2h] SMS error", smsErr);
+        }
+      }
+>>>>>>> Stashed changes
       await logEmail(supabase, {
         appointmentId: appt.id,
         patientId: patient.id,

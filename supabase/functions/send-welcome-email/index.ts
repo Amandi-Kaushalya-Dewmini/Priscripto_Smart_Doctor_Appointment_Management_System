@@ -1,6 +1,19 @@
 // supabase/functions/send-welcome-email/index.ts
+<<<<<<< Updated upstream
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+=======
+// Deno and Supabase stubs for TypeScript
+type Request = any;
+type Response = any;
+function serve(handler: (req: Request) => Promise<Response> | Response): void { }
+
+declare const Deno: { env: { get(key: string): string | undefined } };
+
+type SupabaseClient = any;
+function createClient(url: string, key: string): SupabaseClient { return {} as SupabaseClient; }
+
+>>>>>>> Stashed changes
 import { sendEmailWithRetry } from "../_shared/emailClient.ts";
 import { logEmail } from "../_shared/emailLogger.ts";
 import { welcomeTemplate } from "../_shared/templates.ts";
@@ -8,6 +21,10 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+<<<<<<< Updated upstream
+=======
+export const config = { verify_jwt: false };
+>>>>>>> Stashed changes
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
@@ -42,6 +59,39 @@ serve(async (req: Request) => {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+<<<<<<< Updated upstream
+=======
+    // ---- Simulated Welcome SMS ----
+    if (result.success) {
+      const { data: patientData, error: patientErr } = await supabase
+        .from("patient")
+        .select("phone")
+        .eq("id", patientId)
+        .single();
+
+      if (!patientErr && patientData?.phone) {
+        try {
+          const smsRes = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-sms-notification`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...corsHeaders },
+            body: JSON.stringify({
+              type: "welcome",
+              phoneNumber: patientData.phone,
+              patientId,
+              patientName: name,
+            }),
+          });
+          const smsJson = await smsRes.json();
+          console.log("[send-welcome-email] SMS result:", smsJson);
+        } catch (e) {
+          console.error("[send-welcome-email] SMS send error:", e);
+        }
+      } else {
+        console.warn("[send-welcome-email] No phone number for patient", patientId);
+      }
+    }
+
+>>>>>>> Stashed changes
     return new Response(JSON.stringify({ success: true, messageId: result.messageId }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
